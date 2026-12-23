@@ -119,6 +119,13 @@ transform:translate(-50%,-50%);display:none;box-shadow:0 0 34px rgba(217,184,124
 .moonphase{margin-top:22px;font-size:14px;letter-spacing:.4em;opacity:.85}
 .days{font-size:clamp(64px,18vw,110px);font-weight:100;line-height:1;
 background:linear-gradient(180deg,#fff,#d9b87c);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+.big .ch{display:inline-block;will-change:transform}
+#wishInput{width:100%;margin-top:38px;padding:18px 22px;border-radius:16px;border:1px solid rgba(217,184,124,.45);
+background:rgba(255,255,255,.045);color:var(--paper);font-size:15px;letter-spacing:.12em;outline:none;font-family:inherit}
+#wishInput::placeholder{color:rgba(244,239,230,.42)}
+#wishList{margin-top:30px;display:flex;flex-direction:column;gap:12px;font-size:14px;letter-spacing:.18em;opacity:.88}
+#wishList div{padding:13px 18px;border:1px solid rgba(244,239,230,.13);border-radius:12px;background:rgba(255,255,255,.03)}
 </style>
 </head>
 <body>
@@ -210,10 +217,20 @@ background:linear-gradient(180deg,#fff,#d9b87c);-webkit-background-clip:text;bac
 </section>
 
 <section data-cam="8">
+  <div class="kicker reveal">08 — Make a Wish</div>
+  <p class="big reveal">写下一个愿望<br>它会变成<em>星星</em></p>
+  <input id="wishInput" class="reveal" maxlength="40" placeholder="比如：和他去看一次极光">
+  <button class="btn reveal" id="wishBtn">放 飞 愿 望</button>
+  <p class="body-text reveal">这片星河里，已经存了 <b id="wishCount">0</b> 颗愿望星。</p>
+  <div id="wishList"></div>
+</section>
+
+<section data-cam="9">
   <div class="kicker reveal">Finale</div>
   <p class="big reveal">最后点一下<br>看<em>星星</em>怎么回答</p>
   <button class="btn reveal" id="bloom">点 亮 星 河</button>
   <div id="msg"></div>
+  <button class="btn reveal" id="shareBtn" style="margin-top:26px">分 享 这 片 星 河</button>
 </section>
 
 <div id="lightbox"><img alt=""><span></span></div>
@@ -284,6 +301,7 @@ const shots=[ // per-section camera targets
  {p:[-5,1,12], l:[0,1,-4]},
  {p:[3,4,17],  l:[0,0,-3]},
  {p:[-4,-2,14],l:[0,1,-4]},
+ {p:[5,2,15],  l:[0,0,-3]},
  {p:[0,.5,10.5],l:[0,1.2,-4]},
 ];
 const camPos=new THREE.Vector3(...shots[0].p),camLook=new THREE.Vector3(...shots[0].l);
@@ -600,6 +618,88 @@ setInterval(()=>{fovKick*=.88;
   addEventListener('pointerup',release);addEventListener('pointercancel',release);
 })();
 
+
+// ===== aurora band + shooting stars in 3D =====
+(function(){
+  const auroraMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,
+    uniforms:{time:{value:0}},
+    vertexShader:`varying vec2 vUv;uniform float time;
+      void main(){vUv=uv;vec3 p=position;
+      p.z+=sin(uv.x*12.0+time*.5)*1.1;p.y+=sin(uv.x*7.0-time*.35)*.7;
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}`,
+    fragmentShader:`varying vec2 vUv;uniform float time;
+      void main(){
+        float band=sin(vUv.x*22.0+time*.6+sin(vUv.x*6.0)*2.0)*.5+.5;
+        float fade=smoothstep(0.,.35,vUv.y)*smoothstep(1.,.55,vUv.y);
+        vec3 col=mix(vec3(.1,.85,.55),vec3(.45,.3,.95),vUv.y+band*.25);
+        gl_FragColor=vec4(col,fade*(.05+band*.11));
+      }`});
+  const aurora=new THREE.Mesh(new THREE.PlaneGeometry(46,9,64,1),auroraMat);
+  aurora.position.set(0,10.5,-17);aurora.rotation.x=.32;scene.add(aurora);
+  const meteors=[];
+  function spawnMeteor(){
+    const geo=new THREE.BufferGeometry();
+    const x=(Math.random()-.5)*26,y=7+Math.random()*7;
+    geo.setAttribute('position',new THREE.Float32BufferAttribute([x,y,-12,x+2.6,y+1.15,-12],3));
+    const line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xffe9bd,transparent:true,opacity:0}));
+    scene.add(line);meteors.push({line,t:0});
+    setTimeout(spawnMeteor,3800+Math.random()*6500);
+  }
+  setTimeout(spawnMeteor,2600);
+  setInterval(()=>{
+    auroraMat.uniforms.time.value=performance.now()/1000;
+    for(let i=meteors.length-1;i>=0;i--){const m=meteors[i];m.t+=.016;
+      m.line.position.x-=m.t*9;m.line.position.y-=m.t*4;
+      m.line.material.opacity=Math.sin(Math.min(1,m.t/1.15)*Math.PI)*.9;
+      if(m.t>1.2){scene.remove(m.line);meteors.splice(i,1);}}
+  },16);
+})();
+
+// ===== wish star: write a wish, it becomes a star (saved locally) =====
+(function(){
+  const input=document.getElementById('wishInput'),btn=document.getElementById('wishBtn'),
+        list=document.getElementById('wishList'),count=document.getElementById('wishCount');
+  let wishes=[];try{wishes=JSON.parse(localStorage.getItem('jiejie-wishes')||'[]');}catch(e){}
+  function render(){count.textContent=wishes.length;
+    list.innerHTML=wishes.slice(-5).reverse().map(w=>'<div>✦ '+w.replace(/</g,'&lt;')+'</div>').join('');}
+  render();
+  btn.addEventListener('click',()=>{
+    const v=input.value.trim();if(!v){input.focus();return;}
+    wishes.push(v);try{localStorage.setItem('jiejie-wishes',JSON.stringify(wishes));}catch(e){}
+    input.value='';render();
+    const r=btn.getBoundingClientRect();
+    burst(r.left+r.width/2,r.top,60);
+    if(navigator.vibrate)navigator.vibrate([30,40,60]);
+    gsap.fromTo(galaxy.material,{size:.075},{size:.16,duration:.55,yoyo:true,repeat:1,ease:'power2.out'});
+  });
+  input.addEventListener('keydown',e=>{if(e.key==='Enter')btn.click();});
+})();
+
+// ===== share + haptics on finale =====
+document.getElementById('shareBtn').addEventListener('click',async()=>{
+  const data={title:'JIEJIE — 星河有坐标',text:'一片只为婕婕亮的星河',url:location.href.split('?')[0]};
+  try{if(navigator.share)await navigator.share(data);
+  else{await navigator.clipboard.writeText(data.url);alert('链接已复制');}}catch(e){}
+});
+document.getElementById('bloom').addEventListener('click',()=>{
+  if(navigator.vibrate)navigator.vibrate([40,60,120]);
+});
+
+// ===== big titles split-char reveal =====
+document.querySelectorAll('.big').forEach(el=>{
+  if(el.dataset.split)return;el.dataset.split=1;
+  const walk=node=>{[...node.childNodes].forEach(n=>{
+    if(n.nodeType===3){const frag=document.createDocumentFragment();
+      [...n.textContent].forEach(ch=>{const sp=document.createElement('span');
+        sp.className='ch';sp.textContent=ch;frag.appendChild(sp);});
+      node.replaceChild(frag,n);}
+    else if(n.nodeType===1&&n.tagName!=='BR')walk(n);});};
+  walk(el);
+  gsap.fromTo(el.querySelectorAll('.ch'),
+    {y:44,opacity:0,rotateX:65,filter:'blur(5px)'},
+    {y:0,opacity:1,rotateX:0,filter:'blur(0px)',duration:1.05,stagger:.045,ease:'power3.out',
+     scrollTrigger:{trigger:el,start:'top 82%'}});
+});
 </script>
 </body>
 </html>
