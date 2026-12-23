@@ -44,10 +44,10 @@ background:linear-gradient(180deg,var(--gold),transparent);animation:drip 2s eas
 .row p{font-size:13px;font-weight:300;line-height:1.9;letter-spacing:.1em;opacity:.72}
 .season-stack{margin:44px -28px 0;position:relative}
 .season{position:sticky;top:0;height:100svh;overflow:hidden}
-.season .scene{position:absolute;inset:-6% 0;background-size:cover;background-position:center;will-change:transform;
+.season .scene{display:none;position:absolute;inset:-6% 0;background-size:cover;background-position:center;will-change:transform;
 -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 16%,#000 82%,transparent 100%);
 mask-image:linear-gradient(180deg,transparent 0,#000 16%,#000 82%,transparent 100%)}
-.season .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,7,13,.55),transparent 34%,transparent 58%,rgba(6,7,13,.78))}
+.season .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,7,13,.35),transparent 30%,transparent 62%,rgba(6,7,13,.55))}
 .season .cap{position:absolute;left:30px;bottom:11vh;z-index:2}
 .season .cap small{display:block;font-size:11px;letter-spacing:.5em;color:var(--gold);margin-bottom:14px}
 .season .cap span{font-size:clamp(56px,17vw,92px);font-weight:100;letter-spacing:.34em;line-height:1;
@@ -296,10 +296,63 @@ let px=0,py=0,tx=0,ty=0;
 addEventListener('pointermove',e=>{tx=(e.clientX/innerWidth-.5)*2;ty=(e.clientY/innerHeight-.5)*2;});
 addEventListener('deviceorientation',e=>{if(e.gamma!==null){tx=Math.max(-1,Math.min(1,e.gamma/28));ty=Math.max(-1,Math.min(1,(e.beta-45)/32));}});
 
+// ===== seasons as light-curtain inside the star sea =====
+const seasonUniforms={texA:{value:null},texB:{value:null},mixv:{value:0},time:{value:0},alpha:{value:0}};
+const seasonMat=new THREE.ShaderMaterial({
+  uniforms:seasonUniforms,transparent:true,depthWrite:false,
+  vertexShader:`varying vec2 vUv;varying float vCurve;
+    void main(){vUv=uv;vec3 p=position;
+    float bend=sin(uv.x*3.14159);p.z-=bend*2.6;vCurve=bend;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}`,
+  fragmentShader:`uniform sampler2D texA;uniform sampler2D texB;
+    uniform float mixv;uniform float time;uniform float alpha;
+    varying vec2 vUv;varying float vCurve;
+    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+    float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+      return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
+                 mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+    void main(){
+      vec2 uv=vUv;
+      uv.x+=sin(uv.y*9.0+time*.35)*.004;
+      vec4 a=texture2D(texA,uv),b=texture2D(texB,uv);
+      float n=noise(uv*14.0+time*.05);
+      float m=smoothstep(mixv-.35,mixv+.35,n+(mixv-.5)*1.4);
+      vec3 col=mix(a.rgb,b.rgb,m);
+      col*=0.82+0.30*vCurve;
+      float edge=smoothstep(0.0,.20,uv.x)*smoothstep(1.0,.80,uv.x)
+                *smoothstep(0.0,.24,uv.y)*smoothstep(1.0,.76,uv.y);
+      float grain=hash(uv*vec2(1920.,1080.)+time)*.05;
+      gl_FragColor=vec4(col+grain,edge*alpha*.94);
+    }`
+});
+const seasonPlane=new THREE.Mesh(new THREE.PlaneGeometry(17,24,48,1),seasonMat);
+seasonPlane.position.set(0,.4,-7.5);scene.add(seasonPlane);
+const texLoader=new THREE.TextureLoader();
+const seasonTex=['spring','summer','autumn','winter'].map(n=>{
+  const t=texLoader.load('img/'+n+'.jpg');t.colorSpace=THREE.SRGBColorSpace;return t;});
+seasonUniforms.texA.value=seasonTex[0];seasonUniforms.texB.value=seasonTex[0];
+let seasonTargetAlpha=0;
+function updateSeasons(){
+  const stack=document.querySelector('.season-stack');
+  if(!stack)return;
+  const r=stack.getBoundingClientRect(),vh=innerHeight;
+  seasonTargetAlpha=(r.top<vh*.85&&r.bottom>vh*.15)?1:0;
+  const prog=Math.min(.999,Math.max(0,(vh*.5-r.top)/r.height));
+  const idx=Math.min(3,Math.floor(prog*4)),local=(prog*4)-idx,next=Math.min(3,idx+1);
+  seasonUniforms.texA.value=seasonTex[idx];
+  seasonUniforms.texB.value=seasonTex[next];
+  seasonUniforms.mixv.value=THREE.MathUtils.clamp((local-.62)/.34,0,1);
+}
+addEventListener('scroll',updateSeasons,{passive:true});updateSeasons();
+
 const clock=new THREE.Clock();
 function tick(){
   const t=clock.getElapsedTime();
-  galaxy.rotation.y=t*.045; dust.rotation.y=-t*.012;
+  galaxy.rotation.y=t*.045;
+  seasonUniforms.time.value=t;
+  seasonUniforms.alpha.value+=(seasonTargetAlpha-seasonUniforms.alpha.value)*.045;
+  seasonPlane.rotation.y=Math.sin(t*.07)*.045+px*.10;
+  seasonPlane.position.y=.4+Math.sin(t*.16)*.22; dust.rotation.y=-t*.012;
   moon.rotation.y=t*.06;
   ring.rotation.z=t*.16;
   crystal.rotation.x=t*.5;crystal.rotation.y=t*.7;
