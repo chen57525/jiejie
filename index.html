@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="preload" as="image" href="img/spring.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Noto+Serif+SC:wght@200;300;400&display=swap" rel="stylesheet">
 <title>JIEJIE — 星河有坐标</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -154,6 +155,24 @@ section[data-cam]:nth-of-type(even) .big{margin-left:9vw}
 footer .f-big{font-size:clamp(34px,10vw,54px);font-weight:100;letter-spacing:.42em;text-indent:.42em;
 background:linear-gradient(180deg,#fff,#d9b87c);-webkit-background-clip:text;background-clip:text;color:transparent}
 footer .f-sub{margin-top:18px;font-size:11px;letter-spacing:.5em;opacity:.6;line-height:2.4}
+
+body{font-family:'Noto Serif SC','Songti SC',serif}
+.kicker,.side-label,.hint,nav,footer .f-sub{font-family:'Cormorant Garamond','Noto Serif SC',serif}
+.big em,.clock,.days{font-family:'Cormorant Garamond','Noto Serif SC',serif;font-style:italic}
+.big em{background:linear-gradient(100deg,#b98d4f,#f3d9a4 38%,#fff6df 50%,#e6c584 62%,#b98d4f);
+background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+animation:foil 5.5s ease-in-out infinite}
+@keyframes foil{0%,100%{background-position:110% 0}50%{background-position:-10% 0}}
+body::after{content:'';position:fixed;inset:0;z-index:80;pointer-events:none;opacity:.5;
+background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.055'/%3E%3C/svg%3E")}
+body::before{content:'';position:fixed;inset:0;z-index:79;pointer-events:none;
+background:radial-gradient(ellipse at center,transparent 52%,rgba(2,3,7,.55) 100%)}
+::selection{background:rgba(217,184,124,.85);color:#0a0b12}
+.corner{position:absolute;font-family:'Cormorant Garamond',serif;font-size:10px;letter-spacing:.42em;opacity:.5;z-index:3}
+.corner.tl{top:86px;left:24px}.corner.tr{top:86px;right:24px;text-align:right}
+.corner.bl{bottom:96px;left:24px}.corner.br{bottom:96px;right:24px;text-align:right}
+#glow{position:fixed;z-index:60;width:340px;height:340px;border-radius:50%;pointer-events:none;
+background:radial-gradient(circle,rgba(238,195,205,.13),transparent 65%);transform:translate(-50%,-50%)}
 </style>
 </head>
 <body>
@@ -173,6 +192,8 @@ footer .f-sub{margin-top:18px;font-size:11px;letter-spacing:.5em;opacity:.6;line
 <div class="progress"><i id="bar"></i></div>
 
 <section data-cam="0">
+  <div class="corner tl">N 26.08°</div><div class="corner tr">E 119.30°</div>
+  <div class="corner bl">EST. 2026</div><div class="corner br">FOR JIEJIE</div>
   <div class="kicker reveal">For One Person Only</div>
   <h1 class="reveal">JIE<br>JIE</h1>
   <div class="name-cn reveal">婕婕</div>
@@ -855,6 +876,15 @@ document.querySelectorAll('section[data-cam]').forEach((sec,i)=>{
   if(i>0){const d=document.createElement('div');d.className='divider';
     sec.parentNode.insertBefore(d,sec);}
 });
+
+// cursor/finger glow follows smoothly
+(function(){
+  const g=document.createElement('div');g.id='glow';document.body.appendChild(g);
+  let x=innerWidth/2,y=innerHeight/2,tx2=x,ty2=y;
+  addEventListener('pointermove',e=>{tx2=e.clientX;ty2=e.clientY;});
+  (function loop(){x+=(tx2-x)*.07;y+=(ty2-y)*.07;
+    g.style.left=x+'px';g.style.top=y+'px';requestAnimationFrame(loop);})();
+})();
 </script>
 </body>
 </html>
