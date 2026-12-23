@@ -227,7 +227,7 @@ background:linear-gradient(180deg,#fff,#d9b87c);-webkit-background-clip:text;bac
 // ---------- Three.js scene ----------
 const canvas=document.getElementById('gl');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setPixelRatio(Math.min(devicePixelRatio,2)));
 const scene=new THREE.Scene();
 scene.fog=new THREE.FogExp2(0x06070d,0.028);
 const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,200);
@@ -320,18 +320,18 @@ const seasonMat=new THREE.ShaderMaterial({
       float n=noise(uv*14.0+time*.05);
       float m=smoothstep(mixv-.35,mixv+.35,n+(mixv-.5)*1.4);
       vec3 col=mix(a.rgb,b.rgb,m);
-      col*=0.82+0.30*vCurve;
+      col*=0.94+0.18*vCurve;
       float edge=smoothstep(0.0,.20,uv.x)*smoothstep(1.0,.80,uv.x)
                 *smoothstep(0.0,.24,uv.y)*smoothstep(1.0,.76,uv.y);
-      float grain=hash(uv*vec2(1920.,1080.)+time)*.05;
-      gl_FragColor=vec4(col+grain,edge*alpha*.94);
+      float grain=hash(uv*vec2(1920.,1080.)+time)*.022;
+      gl_FragColor=vec4(col+grain,edge*alpha*.99);
     }`
 });
-const seasonPlane=new THREE.Mesh(new THREE.PlaneGeometry(17,24,48,1),seasonMat);
+const seasonPlane=new THREE.Mesh(new THREE.PlaneGeometry(13.5,19,48,1),seasonMat);
 seasonPlane.position.set(0,.4,-7.5);scene.add(seasonPlane);
 const texLoader=new THREE.TextureLoader();
 const seasonTex=['spring','summer','autumn','winter'].map(n=>{
-  const t=texLoader.load('img/'+n+'.jpg');t.colorSpace=THREE.SRGBColorSpace;return t;});
+  const t=texLoader.load('img/'+n+'.jpg');t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;});
 const seasonDep=['spring','summer','autumn','winter'].map(n=>texLoader.load('img/'+n+'-depth.jpg'));
 seasonUniforms.texA.value=seasonTex[0];seasonUniforms.texB.value=seasonTex[0];
 seasonUniforms.depA.value=seasonDep[0];seasonUniforms.depB.value=seasonDep[0];
