@@ -353,7 +353,7 @@ section[data-cam]{padding-top:15vh;padding-bottom:15vh}
 <script>
 // ---------- Three.js scene ----------
 const canvas=document.getElementById('gl');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 const scene=new THREE.Scene();
 scene.fog=new THREE.FogExp2(0x06070d,0.028);
@@ -647,13 +647,6 @@ secs.forEach((sec,i)=>{const d=document.createElement('i');
 addEventListener('scroll',()=>{[...dotsBox.children].forEach((d,i)=>d.classList.toggle('on',i===target));},{passive:true});
 
 // ===== season image parallax + scroll-velocity FOV =====
-addEventListener('scroll',()=>{
-  document.querySelectorAll('.season .scene').forEach(sc=>{
-    const r=sc.parentElement.getBoundingClientRect();
-    const off=(r.top+r.height/2-innerHeight/2)/innerHeight;
-    sc.style.transform=`translateY(${off*-34}px) scale(1.06)`;
-  });
-},{passive:true});
 let lastY=scrollY,fovKick=0;
 setInterval(()=>{const v=Math.abs(scrollY-lastY);lastY=scrollY;
   fovKick=Math.min(9,Math.max(fovKick*.88,v*.05));
@@ -1056,6 +1049,18 @@ addEventListener('error',()=>{
     energy=Math.min(1,energy+v/1100);energy*=.88;
     layer.style.opacity=(energy*.85).toFixed(3);
   },60);
+})();
+
+// idle preload all imagery + refresh triggers after fonts
+(function(){
+  const preload=()=>{
+    ['spring','summer','autumn','winter','clouds','desert','lake','lighthouse']
+    .forEach(n=>{const i=new Image();i.src='img/'+n+'.webp';});
+  };
+  if('requestIdleCallback' in window)requestIdleCallback(preload,{timeout:3000});
+  else setTimeout(preload,1800);
+  if(document.fonts&&document.fonts.ready)
+    document.fonts.ready.then(()=>ScrollTrigger.refresh());
 })();
 </script>
 </body>
