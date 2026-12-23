@@ -201,6 +201,21 @@ transform:skewX(-18deg);transition:left .8s ease}
 nav{padding-top:calc(18px + env(safe-area-inset-top))}
 .dots i{position:relative}
 img{user-select:none;-webkit-user-drag:none}
+
+.vert-title{position:absolute;right:26px;top:24vh;writing-mode:vertical-rl;font-size:15px;
+letter-spacing:.85em;opacity:.72;z-index:3}
+.vert-title::after{content:'';display:block;width:1px;height:74px;margin:20px auto 0;
+background:linear-gradient(rgba(217,184,124,.8),transparent)}
+.cert{position:relative;outline:1px solid rgba(217,184,124,.28);outline-offset:7px}
+.cert::before,.cert::after{content:'✦';position:absolute;color:var(--gold);font-size:13px;opacity:.85}
+.cert::before{top:10px;left:14px}.cert::after{bottom:10px;right:14px}
+.gallery .gcard:nth-child(even){transform:translateY(34px)}
+.gallery{padding-bottom:64px}
+.row{transition:background .45s,transform .45s cubic-bezier(.2,.8,.3,1)}
+.row:active{background:rgba(217,184,124,.07);transform:translateX(6px)}
+section[data-cam]{padding-top:15vh;padding-bottom:15vh}
+.big{font-size:clamp(38px,11.5vw,64px)}
+#intro .word{font-family:'Cormorant Garamond',serif}
 </style>
 </head>
 <body>
@@ -220,6 +235,7 @@ img{user-select:none;-webkit-user-drag:none}
 <div class="progress"><i id="bar"></i></div>
 
 <section data-cam="0">
+  <div class="vert-title">星河有坐标</div>
   <div class="corner tl">N 26.08°</div><div class="corner tr">E 119.30°</div>
   <div class="corner bl">EST. 2026</div><div class="corner br">FOR JIEJIE</div>
   <div class="kicker reveal">For One Person Only</div>
