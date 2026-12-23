@@ -355,9 +355,7 @@ section[data-cam]{padding-top:15vh;padding-bottom:15vh}
 const canvas=document.getElementById('gl');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.22;
-renderer.outputEncoding=THREE.sRGBEncoding;
+
 const scene=new THREE.Scene();
 scene.fog=new THREE.FogExp2(0x06070d,0.028);
 const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,200);
@@ -399,71 +397,6 @@ const crystal=new THREE.Mesh(new THREE.IcosahedronGeometry(1.15,0),
   new THREE.MeshStandardMaterial({color:0xeec3cd,roughness:.15,metalness:.85,flatShading:true,emissive:0x4a2430,emissiveIntensity:.5}));
 crystal.position.set(3.4,-2.6,2);scene.add(crystal);
 const crystal2=crystal.clone();crystal2.scale.setScalar(.55);crystal2.position.set(-3.8,3.4,0);scene.add(crystal2);
-// ===== planet surface shader + atmosphere + satellites =====
-(function(){
-  moon.material=new THREE.ShaderMaterial({
-    uniforms:{time:{value:0}},
-    vertexShader:`varying vec3 vN;varying vec3 vP;varying vec2 vUv;
-      void main(){vUv=uv;vN=normalize(normalMatrix*normal);
-      vec4 mv=modelViewMatrix*vec4(position,1.0);vP=mv.xyz;
-      gl_Position=projectionMatrix*mv;}`,
-    fragmentShader:`varying vec3 vN;varying vec3 vP;varying vec2 vUv;uniform float time;
-      float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-      float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-        return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
-                   mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
-      void main(){
-        vec2 uv=vUv*vec2(6.0,3.0)+vec2(time*.008,0.0);
-        float land=noise(uv)*.55+noise(uv*2.7)*.30+noise(uv*6.0)*.15;
-        vec3 ocean=mix(vec3(.05,.16,.38),vec3(.10,.38,.62),land);
-        vec3 ground=mix(vec3(.55,.42,.26),vec3(.92,.80,.58),land);
-        vec3 col=mix(ocean,ground,smoothstep(.48,.56,land));
-        float clouds=smoothstep(.58,.85,noise(uv*3.4+vec2(time*.02,0.)));
-        col=mix(col,vec3(1.0,.98,.95),clouds*.55);
-        vec3 L=normalize(vec3(.65,.45,.8));
-        float diff=max(dot(normalize(vN),L),0.0);
-        float term=smoothstep(-.12,.35,dot(normalize(vN),L));
-        col*=0.16+0.95*term;
-        vec3 V=normalize(-vP);
-        float fres=pow(1.0-max(dot(normalize(vN),V),0.0),2.6);
-        col+=vec3(.45,.65,1.0)*fres*.85;
-        gl_FragColor=vec4(col,1.0);
-      }`});
-  const atmo=new THREE.Mesh(new THREE.SphereGeometry(2.72,48,48),
-    new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.BackSide,
-      blending:THREE.AdditiveBlending,
-      vertexShader:`varying vec3 vN;void main(){vN=normalize(normalMatrix*normal);
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
-      fragmentShader:`varying vec3 vN;void main(){
-        float i=pow(0.72-dot(vN,vec3(0.,0.,1.)),3.2);
-        gl_FragColor=vec4(vec3(.35,.55,1.0)*i,i*.9);}`}));
-  atmo.position.copy(moon.position);scene.add(atmo);
-  // orbiting mini moons
-  const sats=[];
-  [[.34,0xeec3cd,5.6,.55],[.22,0x9fc4e8,6.8,-.38],[.16,0xd9b87c,4.9,.8]].forEach(([r,c,dist,speed])=>{
-    const m=new THREE.Mesh(new THREE.SphereGeometry(r,24,24),
-      new THREE.MeshStandardMaterial({color:c,roughness:.35,metalness:.4,
-        emissive:c,emissiveIntensity:.18}));
-    scene.add(m);sats.push({m,dist,speed,phase:Math.random()*6.28});
-  });
-  // ring particles
-  const ringPts=makeGalaxy(900,4.4,0xe8cf9e,.035,.12);
-  ringPts.position.copy(moon.position);ringPts.rotation.x=1.25;scene.add(ringPts);
-  setInterval(()=>{
-    if(document.hidden)return;
-    const t=performance.now()/1000;
-    moon.material.uniforms.time.value=t;
-    moon.rotation.y=t*.045;
-    sats.forEach(({m,dist,speed,phase})=>{
-      const a=t*speed+phase;
-      m.position.set(moon.position.x+Math.cos(a)*dist,
-        moon.position.y+Math.sin(a)*dist*.32,
-        moon.position.z+Math.sin(a)*dist*.55);
-    });
-    ringPts.rotation.z=t*.06;
-  },33);
-})();
-
 
 scene.add(new THREE.AmbientLight(0x8899bb,.55));
 const key=new THREE.PointLight(0xffe2b0,1.6,80);key.position.set(10,8,14);scene.add(key);
@@ -517,10 +450,7 @@ const seasonMat=new THREE.ShaderMaterial({
       float n=noise(uv*14.0+time*.05);
       float m=smoothstep(mixv-.35,mixv+.35,n+(mixv-.5)*1.4);
       vec3 col=mix(a.rgb,b.rgb,m);
-      col*=0.98+0.20*vCurve;
-      float lum=dot(col,vec3(.299,.587,.114));
-      col=mix(vec3(lum),col,1.32);
-      col=(col-.5)*1.07+.5;
+      col*=0.94+0.18*vCurve;
       float edge=smoothstep(0.0,.20,uv.x)*smoothstep(1.0,.80,uv.x)
                 *smoothstep(0.0,.24,uv.y)*smoothstep(1.0,.76,uv.y);
       float grain=hash(uv*vec2(1920.,1080.)+time)*.022;
@@ -806,7 +736,7 @@ setInterval(()=>{const v=Math.abs(scrollY-lastY);lastY=scrollY;
         float band=sin(vUv.x*22.0+time*.6+sin(vUv.x*6.0)*2.0)*.5+.5;
         float fade=smoothstep(0.,.35,vUv.y)*smoothstep(1.,.55,vUv.y);
         vec3 col=mix(vec3(.1,.85,.55),vec3(.45,.3,.95),vUv.y+band*.25);
-        gl_FragColor=vec4(col,fade*(.08+band*.17));
+        gl_FragColor=vec4(col,fade*(.05+band*.11));
       }`});
   const aurora=new THREE.Mesh(new THREE.PlaneGeometry(46,9,64,1),auroraMat);
   aurora.position.set(0,10.5,-17);aurora.rotation.x=.32;scene.add(aurora);
@@ -1076,7 +1006,7 @@ addEventListener('error',()=>{
       void main(){
         float n=noise(vUv*5.0+time*.03)*.6+noise(vUv*11.0-time*.02)*.4;
         float d=distance(vUv,vec2(.5));
-        float a=smoothstep(.5,.05,d)*smoothstep(.30,.85,n)*.48;
+        float a=smoothstep(.5,.05,d)*smoothstep(.32,.85,n)*.34;
         gl_FragColor=vec4(mix(colA,colB,n),a);
       }`});
   const nebs=[];
