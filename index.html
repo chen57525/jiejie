@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="preload" as="image" href="img/spring.webp">
 <title>JIEJIE — 星河有坐标</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -55,10 +56,10 @@ text-shadow:0 6px 44px rgba(0,0,0,.65)}
 .season .cap p{margin-top:16px;font-size:14px;font-weight:300;letter-spacing:.3em;opacity:.88}
 .season .idx{position:absolute;right:28px;top:12vh;z-index:2;font-size:11px;letter-spacing:.45em;opacity:.75;
 writing-mode:vertical-rl}
-.spring{background:url('img/spring.jpg') center/cover}
-.summer{background:url('img/summer.jpg') center/cover}
-.autumn{background:url('img/autumn.jpg') center/cover}
-.winter{background:url('img/winter.jpg') center/cover}
+.spring{background:url('img/spring.webp') center/cover}
+.summer{background:url('img/summer.webp') center/cover}
+.autumn{background:url('img/autumn.webp') center/cover}
+.winter{background:url('img/winter.webp') center/cover}
 .btn{align-self:flex-start;margin-top:48px;padding:18px 44px;border-radius:999px;border:1px solid rgba(217,184,124,.65);
 background:rgba(6,7,13,.35);backdrop-filter:blur(8px);color:var(--paper);font-size:14px;letter-spacing:.45em;text-indent:.45em;
 cursor:pointer;font-family:inherit;transition:.4s}
@@ -140,6 +141,19 @@ background:linear-gradient(transparent,rgba(4,5,10,.82))}
 .gcard span{font-size:25px;font-weight:200;letter-spacing:.3em}
 .gcard p{margin-top:9px;font-size:12.5px;letter-spacing:.2em;opacity:.85}
 .hint{font-size:11px;letter-spacing:.45em;opacity:.55;margin-top:6px}
+
+section{position:relative}
+.watermark{position:absolute;top:6vh;right:-2vw;font-size:clamp(120px,38vw,220px);font-weight:100;
+line-height:1;color:transparent;-webkit-text-stroke:1px rgba(217,184,124,.13);pointer-events:none;z-index:0}
+section>*{position:relative;z-index:1}
+.side-label{position:absolute;left:8px;top:50%;transform:translateY(-50%) rotate(180deg);
+writing-mode:vertical-rl;font-size:9px;letter-spacing:.55em;opacity:.38;pointer-events:none}
+section[data-cam]:nth-of-type(even) .kicker,
+section[data-cam]:nth-of-type(even) .big{margin-left:9vw}
+.divider{height:1px;margin:0 28px;background:linear-gradient(90deg,transparent,rgba(217,184,124,.4),transparent)}
+footer .f-big{font-size:clamp(34px,10vw,54px);font-weight:100;letter-spacing:.42em;text-indent:.42em;
+background:linear-gradient(180deg,#fff,#d9b87c);-webkit-background-clip:text;background-clip:text;color:transparent}
+footer .f-sub{margin-top:18px;font-size:11px;letter-spacing:.5em;opacity:.6;line-height:2.4}
 </style>
 </head>
 <body>
@@ -152,6 +166,7 @@ background:linear-gradient(transparent,rgba(4,5,10,.82))}
   <button id="enter">进 入 星 河</button>
   <small>SOUND ON · 建议开启声音</small>
 </div>
+<div id="daytint" style="position:fixed;inset:0;z-index:1;pointer-events:none;transition:background 2s"></div>
 <div class="dots" id="dots"></div>
 <button id="sound" aria-label="声音">♪</button>
 <nav><div class="logo">JIEJIE</div><div class="est">EST. FOREVER</div></nav>
@@ -234,10 +249,10 @@ background:linear-gradient(transparent,rgba(4,5,10,.82))}
   <div class="kicker reveal">08 — Wander</div>
   <p class="big reveal">想带你去的<br><em>四个地方</em></p>
   <div class="gallery reveal" id="gallery">
-    <figure class="gcard"><img src="img/clouds.jpg" alt="云海"><figcaption><small>01 · ABOVE CLOUDS</small><span>云海</span><p>在云上面看日出</p></figcaption></figure>
-    <figure class="gcard"><img src="img/desert.jpg" alt="沙漠星空"><figcaption><small>02 · DESERT STARS</small><span>沙漠</span><p>银河拱门下露营</p></figcaption></figure>
-    <figure class="gcard"><img src="img/lake.jpg" alt="雪山湖"><figcaption><small>03 · MIRROR LAKE</small><span>雪湖</span><p>雪山倒映的地方</p></figcaption></figure>
-    <figure class="gcard"><img src="img/lighthouse.jpg" alt="灯塔"><figcaption><small>04 · LIGHTHOUSE</small><span>灯塔</span><p>光扫过海面的夜</p></figcaption></figure>
+    <figure class="gcard"><img loading="lazy" decoding="async" src="img/clouds.webp" alt="云海"><figcaption><small>01 · ABOVE CLOUDS</small><span>云海</span><p>在云上面看日出</p></figcaption></figure>
+    <figure class="gcard"><img loading="lazy" decoding="async" src="img/desert.webp" alt="沙漠星空"><figcaption><small>02 · DESERT STARS</small><span>沙漠</span><p>银河拱门下露营</p></figcaption></figure>
+    <figure class="gcard"><img loading="lazy" decoding="async" src="img/lake.webp" alt="雪山湖"><figcaption><small>03 · MIRROR LAKE</small><span>雪湖</span><p>雪山倒映的地方</p></figcaption></figure>
+    <figure class="gcard"><img loading="lazy" decoding="async" src="img/lighthouse.webp" alt="灯塔"><figcaption><small>04 · LIGHTHOUSE</small><span>灯塔</span><p>光扫过海面的夜</p></figcaption></figure>
   </div>
   <p class="hint reveal">← 左右滑动 · 倾斜手机看 3D →</p>
 </section>
@@ -261,7 +276,8 @@ background:linear-gradient(transparent,rgba(4,5,10,.82))}
 
 <div id="lightbox"><img alt=""><span></span></div>
 <div id="charge"></div>
-<footer>JIEJIE — A PRIVATE UNIVERSE<br>本网站的全部星光，归婕婕所有</footer>
+<div class="divider"></div>
+<footer><div class="f-big">JIEJIE</div><div class="f-sub">A PRIVATE UNIVERSE<br>本网站的全部星光，归婕婕所有<br>EST. 2026 · FOREVER</div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
@@ -376,8 +392,8 @@ const seasonPlane=new THREE.Mesh(new THREE.PlaneGeometry(13.5,19,48,1),seasonMat
 seasonPlane.position.set(0,.4,-7.5);scene.add(seasonPlane);
 const texLoader=new THREE.TextureLoader();
 const seasonTex=['spring','summer','autumn','winter'].map(n=>{
-  const t=texLoader.load('img/'+n+'.jpg');t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;});
-const seasonDep=['spring','summer','autumn','winter'].map(n=>texLoader.load('img/'+n+'-depth.jpg'));
+  const t=texLoader.load('img/'+n+'.webp');t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;});
+const seasonDep=['spring','summer','autumn','winter'].map(n=>texLoader.load('img/'+n+'-depth.webp'));
 seasonUniforms.texA.value=seasonTex[0];seasonUniforms.texB.value=seasonTex[0];
 seasonUniforms.depA.value=seasonDep[0];seasonUniforms.depB.value=seasonDep[0];
 let seasonTargetAlpha=0,seasonMixTarget=0;
@@ -766,6 +782,79 @@ document.querySelectorAll('.gcard').forEach(card=>{
       gsap.to(m,{opacity:0,y:-24,delay:2.6,duration:.8,onComplete:()=>m.remove()});}
   });
 })();
+
+// ===== daypart sky: real time tints the universe =====
+(function(){
+  const h=new Date().getHours(),tint=document.getElementById('daytint');
+  const phases=[
+    [5,7,'rgba(255,150,90,.10)','清晨的星河，为你醒来'],
+    [7,17,'rgba(120,170,255,.05)','白天的星星藏起来了，但我没有'],
+    [17,19,'rgba(255,110,80,.12)','黄昏把天空烧成了你的颜色'],
+    [19,23,'rgba(40,30,90,.10)','夜幕落下，星河正式营业'],
+    [23,29,'rgba(10,10,40,.14)','深夜了，星星陪你，我也陪你']];
+  const ph=phases.find(([a,b])=>h>=a&&h<b)||phases[3];
+  tint.style.background='linear-gradient(180deg,'+ph[2]+',transparent 55%)';
+  const dl=document.getElementById('dailyLine');
+  if(dl&&Math.random()<.5)dl.textContent=ph[3]+'。';
+})();
+
+// ===== adaptive performance: keep 60fps on any phone =====
+(function(){
+  let frames=0,last=performance.now(),level=0;
+  function check(now){
+    frames++;
+    if(now-last>2400){
+      const fps=frames*1000/(now-last);frames=0;last=now;
+      if(fps<42&&level<2){level++;
+        renderer.setPixelRatio(level===1?Math.min(devicePixelRatio,1.5):1);
+        if(galaxy)galaxy.material.size=.06;
+      }
+    }
+    requestAnimationFrame(check);
+  }
+  requestAnimationFrame(check);
+})();
+
+// ===== chapter-aware ambient harmony =====
+(function(){
+  const roots=[130.81,146.83,164.81,174.61,196.00,220.00,246.94,261.63,293.66,329.63,349.23];
+  let lastChapter=-1;
+  setInterval(()=>{
+    if(!audioCtx||!soundOn||target===lastChapter)return;
+    lastChapter=target;
+    const root=roots[Math.min(target,roots.length-1)];
+    // soft chime in the chapter's key
+    [1,1.5,2].forEach((m,i)=>{
+      const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+      o.type='sine';o.frequency.value=root*m*2;
+      const t0=audioCtx.currentTime+i*.22;
+      g.gain.setValueAtTime(0,t0);
+      g.gain.linearRampToValueAtTime(.028,t0+.06);
+      g.gain.exponentialRampToValueAtTime(.0001,t0+2.2);
+      o.connect(g);g.connect(masterGain);o.start(t0);o.stop(t0+2.3);
+    });
+  },600);
+})();
+
+// ===== offline: service worker =====
+if('serviceWorker' in navigator){
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+// respect reduced motion
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){
+  document.querySelectorAll('.marquee div').forEach(el=>el.style.animation='none');
+}
+
+// editorial layout: watermark numbers + side labels + dividers
+document.querySelectorAll('section[data-cam]').forEach((sec,i)=>{
+  const wm=document.createElement('div');wm.className='watermark';
+  wm.textContent=String(i).padStart(2,'0');sec.prepend(wm);
+  const kicker=sec.querySelector('.kicker');
+  if(kicker){const lab=document.createElement('div');lab.className='side-label';
+    lab.textContent=kicker.textContent.toUpperCase();sec.appendChild(lab);}
+  if(i>0){const d=document.createElement('div');d.className='divider';
+    sec.parentNode.insertBefore(d,sec);}
+});
 </script>
 </body>
 </html>
