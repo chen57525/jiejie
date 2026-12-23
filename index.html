@@ -42,15 +42,19 @@ background:linear-gradient(180deg,var(--gold),transparent);animation:drip 2s eas
 .row .no{font-size:11px;letter-spacing:.3em;color:var(--gold);min-width:34px}
 .row h3{font-size:21px;font-weight:300;letter-spacing:.28em;white-space:nowrap}
 .row p{font-size:13px;font-weight:300;line-height:1.9;letter-spacing:.1em;opacity:.72}
-.season-strip{display:flex;flex-direction:column;gap:14px;margin-top:44px}
-.season{position:relative;height:118px;border-radius:16px;overflow:hidden;border:1px solid rgba(244,239,230,.14);
-transition:height .8s cubic-bezier(.2,.8,.2,1)}
-.season.open{height:250px}
-.season .scene{position:absolute;inset:0;transform:scale(1.15);transition:transform 1.4s ease}
-.season.open .scene{transform:scale(1)}
-.season span{position:absolute;left:24px;bottom:20px;font-size:24px;font-weight:200;letter-spacing:.6em;text-shadow:0 2px 20px rgba(0,0,0,.75);z-index:2}
-.season small{position:absolute;left:24px;bottom:56px;font-size:11px;letter-spacing:.4em;opacity:0;transition:opacity .6s .15s;z-index:2;text-shadow:0 2px 14px rgba(0,0,0,.8)}
-.season.open small{opacity:.9}
+.season-stack{margin:44px -28px 0;position:relative}
+.season{position:sticky;top:0;height:100svh;overflow:hidden}
+.season .scene{position:absolute;inset:-6% 0;background-size:cover;background-position:center;will-change:transform;
+-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 16%,#000 82%,transparent 100%);
+mask-image:linear-gradient(180deg,transparent 0,#000 16%,#000 82%,transparent 100%)}
+.season .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,7,13,.55),transparent 34%,transparent 58%,rgba(6,7,13,.78))}
+.season .cap{position:absolute;left:30px;bottom:11vh;z-index:2}
+.season .cap small{display:block;font-size:11px;letter-spacing:.5em;color:var(--gold);margin-bottom:14px}
+.season .cap span{font-size:clamp(56px,17vw,92px);font-weight:100;letter-spacing:.34em;line-height:1;
+text-shadow:0 6px 44px rgba(0,0,0,.65)}
+.season .cap p{margin-top:16px;font-size:14px;font-weight:300;letter-spacing:.3em;opacity:.88}
+.season .idx{position:absolute;right:28px;top:12vh;z-index:2;font-size:11px;letter-spacing:.45em;opacity:.75;
+writing-mode:vertical-rl}
 .spring{background:url('img/spring.jpg') center/cover}
 .summer{background:url('img/summer.jpg') center/cover}
 .autumn{background:url('img/autumn.jpg') center/cover}
@@ -159,14 +163,14 @@ background:linear-gradient(180deg,#fff,#d9b87c);-webkit-background-clip:text;bac
   </div>
 </section>
 
-<section data-cam="3">
-  <div class="kicker reveal">03 — Four Seasons</div>
-  <p class="big reveal">四季轮换<br><em>陪你</em>是固定节目</p>
-  <div class="season-strip reveal">
-    <div class="season open"><div class="scene spring"></div><small>SPRING · 与你看花开</small><span>春</span></div>
-    <div class="season"><div class="scene summer"></div><small>SUMMER · 与你听蝉鸣</small><span>夏</span></div>
-    <div class="season"><div class="scene autumn"></div><small>AUTUMN · 与你踩落叶</small><span>秋</span></div>
-    <div class="season"><div class="scene winter"></div><small>WINTER · 与你等初雪</small><span>冬</span></div>
+<section data-cam="3" style="max-width:none;padding-left:0;padding-right:0">
+  <div class="kicker reveal" style="margin-left:28px">03 — Four Seasons</div>
+  <p class="big reveal" style="margin-left:28px">四季轮换<br><em>陪你</em>是固定节目</p>
+  <div class="season-stack">
+    <div class="season"><div class="scene spring"></div><div class="shade"></div><div class="idx">SEASON 01 / 04</div><div class="cap"><small>SPRING</small><span>春</span><p>与你看花开</p></div></div>
+    <div class="season"><div class="scene summer"></div><div class="shade"></div><div class="idx">SEASON 02 / 04</div><div class="cap"><small>SUMMER</small><span>夏</span><p>与你听蝉鸣</p></div></div>
+    <div class="season"><div class="scene autumn"></div><div class="shade"></div><div class="idx">SEASON 03 / 04</div><div class="cap"><small>AUTUMN</small><span>秋</span><p>与你踩落叶</p></div></div>
+    <div class="season"><div class="scene winter"></div><div class="shade"></div><div class="idx">SEASON 04 / 04</div><div class="cap"><small>WINTER</small><span>冬</span><p>与你等初雪</p></div></div>
   </div>
 </section>
 
@@ -323,12 +327,6 @@ document.querySelectorAll('section').forEach(sec=>{
 gsap.to('#bar',{height:'100%',ease:'none',
   scrollTrigger:{trigger:document.body,start:'top top',end:'bottom bottom',scrub:.3}});
 
-// seasons tap-to-expand
-document.querySelectorAll('.season').forEach(el=>el.addEventListener('click',()=>{
-  document.querySelectorAll('.season').forEach(s=>s.classList.remove('open'));
-  el.classList.add('open');
-}));
-
 // finale bloom + galaxy flare
 const msgs=['星星说：她值得。','星河已点亮，收件人：婕婕。','全宇宙投票通过——就她了。','坐标锁定，永不偏移。'];
 let bi=0;
@@ -450,7 +448,7 @@ addEventListener('scroll',()=>{
   document.querySelectorAll('.season .scene').forEach(sc=>{
     const r=sc.parentElement.getBoundingClientRect();
     const off=(r.top+r.height/2-innerHeight/2)/innerHeight;
-    sc.style.transform=`scale(1.18) translateY(${off*-26}px)`;
+    sc.style.transform=`translateY(${off*-34}px) scale(1.06)`;
   });
 },{passive:true});
 let lastY=scrollY,fovKick=0;
@@ -499,19 +497,6 @@ setInterval(()=>{fovKick*=.88;
   document.getElementById('days').textContent=Math.max(1,Math.floor((Date.now()-birth)/864e5)+1);
 })();
 
-// ===== season fullscreen lightbox (tap open card again) =====
-const lb=document.getElementById('lightbox');
-document.querySelectorAll('.season').forEach(el=>{
-  el.addEventListener('click',()=>{
-    if(!el.classList.contains('open'))return;
-    const img=el.querySelector('.scene').className.replace('scene ','');
-    lb.querySelector('img').src='img/'+img+'.jpg';
-    lb.querySelector('span').textContent=el.querySelector('span').textContent+' · '+el.querySelector('small').textContent;
-    lb.classList.add('open');
-  });
-});
-lb.addEventListener('click',()=>lb.classList.remove('open'));
-
 // ===== long-press supernova =====
 (function(){
   const ring=document.getElementById('charge');let start=0,x=0,y=0,raf=0,charging=false;
@@ -540,6 +525,13 @@ lb.addEventListener('click',()=>lb.classList.remove('open'));
   };
   addEventListener('pointerup',release);addEventListener('pointercancel',release);
 })();
+
+// season captions cinematic reveal
+document.querySelectorAll('.season .cap').forEach(cap=>{
+  gsap.fromTo(cap.children,{y:56,opacity:0,filter:'blur(6px)'},
+    {y:0,opacity:1,filter:'blur(0px)',duration:1.15,stagger:.14,ease:'power3.out',
+     scrollTrigger:{trigger:cap.closest('.season'),start:'top 55%'}});
+});
 </script>
 </body>
 </html>
