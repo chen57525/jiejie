@@ -126,6 +126,20 @@ background:rgba(255,255,255,.045);color:var(--paper);font-size:15px;letter-spaci
 #wishInput::placeholder{color:rgba(244,239,230,.42)}
 #wishList{margin-top:30px;display:flex;flex-direction:column;gap:12px;font-size:14px;letter-spacing:.18em;opacity:.88}
 #wishList div{padding:13px 18px;border:1px solid rgba(244,239,230,.13);border-radius:12px;background:rgba(255,255,255,.03)}
+
+.gallery{display:flex;gap:18px;overflow-x:auto;padding:38px 28px 26px;margin:0 -28px;
+scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.gallery::-webkit-scrollbar{display:none}
+.gcard{flex:0 0 74vw;max-width:340px;scroll-snap-align:center;border-radius:22px;overflow:hidden;position:relative;
+aspect-ratio:3/4.4;transform-style:preserve-3d;box-shadow:0 34px 80px rgba(0,0,0,.55);
+border:1px solid rgba(244,239,230,.14)}
+.gcard img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.12)}
+.gcard figcaption{position:absolute;left:0;right:0;bottom:0;padding:56px 24px 24px;
+background:linear-gradient(transparent,rgba(4,5,10,.82))}
+.gcard small{display:block;font-size:10px;letter-spacing:.5em;color:var(--gold);margin-bottom:9px}
+.gcard span{font-size:25px;font-weight:200;letter-spacing:.3em}
+.gcard p{margin-top:9px;font-size:12.5px;letter-spacing:.2em;opacity:.85}
+.hint{font-size:11px;letter-spacing:.45em;opacity:.55;margin-top:6px}
 </style>
 </head>
 <body>
@@ -149,7 +163,7 @@ background:rgba(255,255,255,.045);color:var(--paper);font-size:15px;letter-spaci
   <div class="name-cn reveal">婕婕</div>
   <div class="rule reveal"></div>
   <p class="sub reveal">星河很大<br>但坐标只有一个</p>
-  <div class="scroll-cue">SCROLL</div>
+  <p class="body-text reveal" id="dailyLine" style="margin-top:26px"></p><div class="scroll-cue">SCROLL</div>
 </section>
 
 <div class="marquee"><div>JIEJIE · 星河有坐标 · A PRIVATE UNIVERSE · 婕婕 · EST. FOREVER · JIEJIE · 星河有坐标 · A PRIVATE UNIVERSE · 婕婕 · EST. FOREVER ·&nbsp;</div></div>
@@ -217,7 +231,19 @@ background:rgba(255,255,255,.045);color:var(--paper);font-size:15px;letter-spaci
 </section>
 
 <section data-cam="8">
-  <div class="kicker reveal">08 — Make a Wish</div>
+  <div class="kicker reveal">08 — Wander</div>
+  <p class="big reveal">想带你去的<br><em>四个地方</em></p>
+  <div class="gallery reveal" id="gallery">
+    <figure class="gcard"><img src="img/clouds.jpg" alt="云海"><figcaption><small>01 · ABOVE CLOUDS</small><span>云海</span><p>在云上面看日出</p></figcaption></figure>
+    <figure class="gcard"><img src="img/desert.jpg" alt="沙漠星空"><figcaption><small>02 · DESERT STARS</small><span>沙漠</span><p>银河拱门下露营</p></figcaption></figure>
+    <figure class="gcard"><img src="img/lake.jpg" alt="雪山湖"><figcaption><small>03 · MIRROR LAKE</small><span>雪湖</span><p>雪山倒映的地方</p></figcaption></figure>
+    <figure class="gcard"><img src="img/lighthouse.jpg" alt="灯塔"><figcaption><small>04 · LIGHTHOUSE</small><span>灯塔</span><p>光扫过海面的夜</p></figcaption></figure>
+  </div>
+  <p class="hint reveal">← 左右滑动 · 倾斜手机看 3D →</p>
+</section>
+
+<section data-cam="9">
+  <div class="kicker reveal">09 — Make a Wish</div>
   <p class="big reveal">写下一个愿望<br>它会变成<em>星星</em></p>
   <input id="wishInput" class="reveal" maxlength="40" placeholder="比如：和他去看一次极光">
   <button class="btn reveal" id="wishBtn">放 飞 愿 望</button>
@@ -225,7 +251,7 @@ background:rgba(255,255,255,.045);color:var(--paper);font-size:15px;letter-spaci
   <div id="wishList"></div>
 </section>
 
-<section data-cam="9">
+<section data-cam="10">
   <div class="kicker reveal">Finale</div>
   <p class="big reveal">最后点一下<br>看<em>星星</em>怎么回答</p>
   <button class="btn reveal" id="bloom">点 亮 星 河</button>
@@ -302,6 +328,7 @@ const shots=[ // per-section camera targets
  {p:[3,4,17],  l:[0,0,-3]},
  {p:[-4,-2,14],l:[0,1,-4]},
  {p:[5,2,15],  l:[0,0,-3]},
+ {p:[-6,3,16], l:[0,0,-3]},
  {p:[0,.5,10.5],l:[0,1.2,-4]},
 ];
 const camPos=new THREE.Vector3(...shots[0].p),camLook=new THREE.Vector3(...shots[0].l);
@@ -700,6 +727,45 @@ document.querySelectorAll('.big').forEach(el=>{
     {y:0,opacity:1,rotateX:0,filter:'blur(0px)',duration:1.05,stagger:.045,ease:'power3.out',
      scrollTrigger:{trigger:el,start:'top 82%'}});
 });
+
+// gallery 3D tilt follows pointer/gyro
+document.querySelectorAll('.gcard').forEach(card=>{
+  card.addEventListener('pointermove',e=>{
+    const r=card.getBoundingClientRect();
+    const x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+    card.style.transform=`perspective(900px) rotateY(${x*16}deg) rotateX(${-y*13}deg)`;
+    card.querySelector('img').style.transform=`scale(1.16) translate(${x*-16}px,${y*-16}px)`;
+  });
+  card.addEventListener('pointerleave',()=>{
+    card.style.transition='transform .7s cubic-bezier(.2,.8,.3,1)';
+    card.style.transform='perspective(900px)';
+    setTimeout(()=>card.style.transition='',720);
+  });
+});
+// daily line under hero
+(function(){
+  const lines=['今天的星星，也在替我想你。','星河滚烫，你是人间理想。','月亮不睡，我也不睡，只陪你。',
+  '所有星光，都不及你回头一笑。','宇宙很大，幸好遇见你。','今晚的风，替我抱了抱你。','你是我所有坐标的原点。'];
+  const el=document.getElementById('dailyLine');
+  if(el)el.textContent=lines[new Date().getDate()%lines.length];
+})();
+// easter egg: triple-tap anywhere in hero
+(function(){
+  let taps=0,timer=0;
+  document.querySelector('section[data-cam="0"]').addEventListener('pointerdown',e=>{
+    taps++;clearTimeout(timer);timer=setTimeout(()=>taps=0,900);
+    if(taps>=3){taps=0;burst(e.clientX,e.clientY,120);
+      if(navigator.vibrate)navigator.vibrate([50,50,50,50,140]);
+      const m=document.createElement('div');
+      m.textContent='彩蛋：婕婕，你被星河偏爱着。';
+      m.style.cssText='position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:90;'+
+        'padding:20px 30px;border:1px solid rgba(217,184,124,.6);border-radius:16px;'+
+        'background:rgba(6,7,13,.72);backdrop-filter:blur(12px);letter-spacing:.3em;font-size:15px;white-space:nowrap';
+      document.body.appendChild(m);
+      gsap.fromTo(m,{opacity:0,y:24,scale:.92},{opacity:1,y:0,scale:1,duration:.7,ease:'power3.out'});
+      gsap.to(m,{opacity:0,y:-24,delay:2.6,duration:.8,onComplete:()=>m.remove()});}
+  });
+})();
 </script>
 </body>
 </html>
