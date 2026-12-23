@@ -995,6 +995,62 @@ addEventListener('error',()=>{
   const intro=document.getElementById('intro');
   if(intro)setTimeout(()=>{intro.classList.add('gone');document.body.style.overflow='';},2500);
 });
+
+// ===== nebula clouds + moon halo breathing =====
+(function(){
+  const nebMat=(c1,c2)=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,
+    blending:THREE.AdditiveBlending,uniforms:{time:{value:0},
+    colA:{value:new THREE.Color(c1)},colB:{value:new THREE.Color(c2)}},
+    vertexShader:`varying vec2 vUv;void main(){vUv=uv;
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+    fragmentShader:`varying vec2 vUv;uniform float time;uniform vec3 colA;uniform vec3 colB;
+      float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+      float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+        return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
+                   mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+      void main(){
+        float n=noise(vUv*5.0+time*.03)*.6+noise(vUv*11.0-time*.02)*.4;
+        float d=distance(vUv,vec2(.5));
+        float a=smoothstep(.5,.05,d)*smoothstep(.32,.85,n)*.34;
+        gl_FragColor=vec4(mix(colA,colB,n),a);
+      }`});
+  const nebs=[];
+  [[0x5b3a8e,0xc95d8f,-9,5,-16,34],[0x1d4e6e,0x2ea89a,10,-3,-18,38],[0x8e5a2a,0xd9b87c,2,9,-20,30]]
+  .forEach(([c1,c2,x,y,z,size])=>{
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(size,size*.72),nebMat(c1,c2));
+    m.position.set(x,y,z);scene.add(m);nebs.push(m);
+  });
+  // moon halo sprite
+  const cv=document.createElement('canvas');cv.width=cv.height=256;
+  const ctx=cv.getContext('2d');
+  const grad=ctx.createRadialGradient(128,128,10,128,128,128);
+  grad.addColorStop(0,'rgba(255,240,205,.85)');
+  grad.addColorStop(.35,'rgba(238,195,205,.28)');
+  grad.addColorStop(1,'rgba(238,195,205,0)');
+  ctx.fillStyle=grad;ctx.fillRect(0,0,256,256);
+  const halo=new THREE.Sprite(new THREE.SpriteMaterial({
+    map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false,
+    blending:THREE.AdditiveBlending}));
+  halo.position.copy(moon.position);halo.scale.set(13,13,1);scene.add(halo);
+  setInterval(()=>{
+    const t=performance.now()/1000;
+    nebs.forEach((m,i)=>{m.material.uniforms.time.value=t+i*7;
+      m.rotation.z=Math.sin(t*.02+i)*.05;});
+    const pulse=13+Math.sin(t*1.15)*1.15;
+    halo.scale.set(pulse,pulse,1);
+    halo.material.opacity=.78+Math.sin(t*1.15)*.16;
+  },33);
+})();
+// scroll-driven color flow on canvas
+(function(){
+  const cvs=document.querySelector('canvas');
+  let last=scrollY,energy=0;
+  setInterval(()=>{
+    const v=Math.abs(scrollY-last);last=scrollY;
+    energy=Math.min(1,energy+v/900);energy*=.9;
+    if(cvs)cvs.style.filter=`saturate(${1+energy*.55}) brightness(${1+energy*.07})`;
+  },50);
+})();
 </script>
 </body>
 </html>
