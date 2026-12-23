@@ -962,6 +962,39 @@ document.querySelectorAll('section[data-cam]').forEach((sec,i)=>{
   const f=document.querySelector('footer .f-sub');
   if(f)f.innerHTML+='<br>这是你第 '+visits+' 次来到这片星河';
 })();
+
+// finale: stardust forms a heart
+document.getElementById('bloom').addEventListener('click',()=>{
+  const cx=innerWidth/2,cy=innerHeight*.42,scale=Math.min(innerWidth,innerHeight)/38;
+  for(let i=0;i<90;i++){
+    const t=(i/90)*Math.PI*2;
+    const hx=16*Math.pow(Math.sin(t),3);
+    const hy=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);
+    const sp=document.createElement('div');sp.className='spark';
+    const size=3+Math.random()*6;
+    sp.style.width=sp.style.height=size+'px';
+    sp.style.left=cx+'px';sp.style.top=cy+'px';
+    document.body.appendChild(sp);
+    sp.animate([
+      {transform:'translate(-50%,-50%) scale(.4)',opacity:0},
+      {transform:`translate(${hx*scale-size/2}px,${-hy*scale-size/2}px) scale(1)`,opacity:1,offset:.55},
+      {transform:`translate(${hx*scale*1.25-size/2}px,${-hy*scale*1.25-70}px) scale(0)`,opacity:0}
+    ],{duration:2600+Math.random()*700,easing:'cubic-bezier(.2,.8,.3,1)',delay:i*9})
+    .onfinish=()=>sp.remove();
+  }
+});
+// failsafe: never stuck on black intro
+setTimeout(()=>{
+  const intro=document.getElementById('intro');
+  if(intro&&!intro.classList.contains('gone')){
+    const btn=document.getElementById('enter');
+    if(btn)btn.style.opacity=1;
+  }
+},4500);
+addEventListener('error',()=>{
+  const intro=document.getElementById('intro');
+  if(intro)setTimeout(()=>{intro.classList.add('gone');document.body.style.overflow='';},2500);
+});
 </script>
 </body>
 </html>
