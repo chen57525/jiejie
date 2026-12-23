@@ -51,10 +51,10 @@ transition:height .8s cubic-bezier(.2,.8,.2,1)}
 .season span{position:absolute;left:24px;bottom:20px;font-size:24px;font-weight:200;letter-spacing:.6em;text-shadow:0 2px 20px rgba(0,0,0,.75);z-index:2}
 .season small{position:absolute;left:24px;bottom:56px;font-size:11px;letter-spacing:.4em;opacity:0;transition:opacity .6s .15s;z-index:2;text-shadow:0 2px 14px rgba(0,0,0,.8)}
 .season.open small{opacity:.9}
-.spring{background:linear-gradient(160deg,#2b1a2e,#7a3b5e 48%,#f2b8c6 82%,#fde8ee)}
-.summer{background:linear-gradient(160deg,#06283d,#0e6e7e 48%,#39c2a5 80%,#d9f6e3)}
-.autumn{background:linear-gradient(160deg,#2a1608,#8a4a16 48%,#e08a3c 80%,#f7d9a8)}
-.winter{background:linear-gradient(160deg,#0a1226,#274069 48%,#7fa8d9 82%,#eef5ff)}
+.spring{background:url('img/spring.jpg') center/cover}
+.summer{background:url('img/summer.jpg') center/cover}
+.autumn{background:url('img/autumn.jpg') center/cover}
+.winter{background:url('img/winter.jpg') center/cover}
 .btn{align-self:flex-start;margin-top:48px;padding:18px 44px;border-radius:999px;border:1px solid rgba(217,184,124,.65);
 background:rgba(6,7,13,.35);backdrop-filter:blur(8px);color:var(--paper);font-size:14px;letter-spacing:.45em;text-indent:.45em;
 cursor:pointer;font-family:inherit;transition:.4s}
@@ -64,6 +64,18 @@ footer{position:relative;z-index:2;text-align:center;padding:70px 28px calc(60px
 font-size:11px;letter-spacing:.45em;line-height:2.6;opacity:.55}
 .reveal{opacity:0}
 .spark{position:fixed;z-index:70;pointer-events:none;border-radius:50%;background:radial-gradient(circle,#fff,var(--gold) 55%,transparent 72%)}
+
+.clock{font-size:clamp(52px,16vw,96px);font-weight:100;letter-spacing:.12em;font-variant-numeric:tabular-nums;
+background:linear-gradient(180deg,#fff,#d9b87c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.date-line{margin-top:18px;font-size:13px;letter-spacing:.45em;opacity:.75}
+.cert{margin-top:44px;border:1px solid rgba(217,184,124,.45);border-radius:18px;padding:36px 30px;
+background:linear-gradient(160deg,rgba(217,184,124,.10),rgba(255,255,255,.02));backdrop-filter:blur(12px)}
+.cert .no{font-size:11px;letter-spacing:.5em;color:var(--gold)}
+.cert h3{font-size:26px;font-weight:200;letter-spacing:.35em;margin:20px 0 14px}
+.cert p{font-size:14px;font-weight:300;line-height:2.1;letter-spacing:.14em;opacity:.82}
+.seal{display:inline-flex;align-items:center;justify-content:center;width:74px;height:74px;margin-top:26px;
+border:1.5px solid rgba(238,195,205,.8);border-radius:50%;color:var(--rose);font-size:13px;letter-spacing:.3em;text-indent:.3em;
+transform:rotate(-9deg)}
 </style>
 </head>
 <body>
@@ -111,6 +123,25 @@ font-size:11px;letter-spacing:.45em;line-height:2.6;opacity:.55}
 </section>
 
 <section data-cam="4">
+  <div class="kicker reveal">04 — This Moment</div>
+  <p class="big reveal">此刻，星河<br>正在<em>看着你</em></p>
+  <div class="clock reveal" id="clock">--:--:--</div>
+  <div class="date-line reveal" id="dateline"></div>
+  <p class="body-text reveal">每一秒都不重复，每一秒都算数。这一秒，归婕婕。</p>
+</section>
+
+<section data-cam="5">
+  <div class="kicker reveal">05 — Certificate</div>
+  <p class="big reveal">星光<em>所有权</em>证书</p>
+  <div class="cert reveal">
+    <div class="no">CERTIFICATE · NO. 5201314</div>
+    <h3>婕 婕</h3>
+    <p>兹证明：本网站全部星光、月亮一轮、星系一座、四季各一份，自即日起归婕婕女士永久所有。不可转让，不可撤销。</p>
+    <div class="seal">星河<br>认证</div>
+  </div>
+</section>
+
+<section data-cam="6">
   <div class="kicker reveal">Finale</div>
   <p class="big reveal">最后点一下<br>看<em>星星</em>怎么回答</p>
   <button class="btn reveal" id="bloom">点 亮 星 河</button>
@@ -179,6 +210,8 @@ const shots=[ // per-section camera targets
  {p:[5.5,2.5,13],l:[0,1.2,-4]},
  {p:[-7,-1,16], l:[0,0,-2]},
  {p:[0,6.5,19], l:[0,-1,-4]},
+ {p:[6,3,15],  l:[0,0,-3]},
+ {p:[-5,1,12], l:[0,1,-4]},
  {p:[0,.5,10.5],l:[0,1.2,-4]},
 ];
 const camPos=new THREE.Vector3(...shots[0].p),camLook=new THREE.Vector3(...shots[0].l);
@@ -245,6 +278,9 @@ document.getElementById('bloom').addEventListener('click',e=>{
       {transform:`translate(${Math.cos(ang)*dist-size/2}px,${Math.sin(ang)*dist-170}px) scale(0)`,opacity:0}],
       {duration:1250+Math.random()*850,easing:'cubic-bezier(.2,.8,.3,1)'}).onfinish=()=>s.remove();}
 });
+setInterval(()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');
+document.getElementById('clock').textContent=z(d.getHours())+':'+z(d.getMinutes())+':'+z(d.getSeconds());
+document.getElementById('dateline').textContent=d.getFullYear()+' · '+z(d.getMonth()+1)+' · '+z(d.getDate())+' — 与婕婕同在';},500);
 </script>
 </body>
 </html>
