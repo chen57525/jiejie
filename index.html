@@ -297,14 +297,14 @@ addEventListener('pointermove',e=>{tx=(e.clientX/innerWidth-.5)*2;ty=(e.clientY/
 addEventListener('deviceorientation',e=>{if(e.gamma!==null){tx=Math.max(-1,Math.min(1,e.gamma/28));ty=Math.max(-1,Math.min(1,(e.beta-45)/32));}});
 
 // ===== seasons as light-curtain inside the star sea =====
-const seasonUniforms={texA:{value:null},texB:{value:null},mixv:{value:0},time:{value:0},alpha:{value:0}};
+const seasonUniforms={texA:{value:null},texB:{value:null},depA:{value:null},depB:{value:null},mixv:{value:0},time:{value:0},alpha:{value:0},pointer:{value:new THREE.Vector2(0,0)}};
 const seasonMat=new THREE.ShaderMaterial({
   uniforms:seasonUniforms,transparent:true,depthWrite:false,
   vertexShader:`varying vec2 vUv;varying float vCurve;
     void main(){vUv=uv;vec3 p=position;
     float bend=sin(uv.x*3.14159);p.z-=bend*2.6;vCurve=bend;
     gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}`,
-  fragmentShader:`uniform sampler2D texA;uniform sampler2D texB;
+  fragmentShader:`uniform sampler2D texA;uniform sampler2D texB;uniform sampler2D depA;uniform sampler2D depB;uniform vec2 pointer;
     uniform float mixv;uniform float time;uniform float alpha;
     varying vec2 vUv;varying float vCurve;
     float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -314,7 +314,9 @@ const seasonMat=new THREE.ShaderMaterial({
     void main(){
       vec2 uv=vUv;
       uv.x+=sin(uv.y*9.0+time*.35)*.004;
-      vec4 a=texture2D(texA,uv),b=texture2D(texB,uv);
+      float da=texture2D(depA,uv).r, db=texture2D(depB,uv).r;
+      vec2 offA=pointer*(da-.5)*.085, offB=pointer*(db-.5)*.085;
+      vec4 a=texture2D(texA,uv+offA),b=texture2D(texB,uv+offB);
       float n=noise(uv*14.0+time*.05);
       float m=smoothstep(mixv-.35,mixv+.35,n+(mixv-.5)*1.4);
       vec3 col=mix(a.rgb,b.rgb,m);
@@ -330,7 +332,9 @@ seasonPlane.position.set(0,.4,-7.5);scene.add(seasonPlane);
 const texLoader=new THREE.TextureLoader();
 const seasonTex=['spring','summer','autumn','winter'].map(n=>{
   const t=texLoader.load('img/'+n+'.jpg');t.colorSpace=THREE.SRGBColorSpace;return t;});
+const seasonDep=['spring','summer','autumn','winter'].map(n=>texLoader.load('img/'+n+'-depth.jpg'));
 seasonUniforms.texA.value=seasonTex[0];seasonUniforms.texB.value=seasonTex[0];
+seasonUniforms.depA.value=seasonDep[0];seasonUniforms.depB.value=seasonDep[0];
 let seasonTargetAlpha=0;
 function updateSeasons(){
   const stack=document.querySelector('.season-stack');
@@ -341,6 +345,8 @@ function updateSeasons(){
   const idx=Math.min(3,Math.floor(prog*4)),local=(prog*4)-idx,next=Math.min(3,idx+1);
   seasonUniforms.texA.value=seasonTex[idx];
   seasonUniforms.texB.value=seasonTex[next];
+  seasonUniforms.depA.value=seasonDep[idx];
+  seasonUniforms.depB.value=seasonDep[next];
   seasonUniforms.mixv.value=THREE.MathUtils.clamp((local-.62)/.34,0,1);
 }
 addEventListener('scroll',updateSeasons,{passive:true});updateSeasons();
@@ -352,7 +358,9 @@ function tick(){
   seasonUniforms.time.value=t;
   seasonUniforms.alpha.value+=(seasonTargetAlpha-seasonUniforms.alpha.value)*.045;
   seasonPlane.rotation.y=Math.sin(t*.07)*.045+px*.10;
-  seasonPlane.position.y=.4+Math.sin(t*.16)*.22; dust.rotation.y=-t*.012;
+  seasonPlane.position.y=.4+Math.sin(t*.16)*.22;
+  seasonUniforms.pointer.value.x+=(px-seasonUniforms.pointer.value.x)*.06;
+  seasonUniforms.pointer.value.y+=(-py-seasonUniforms.pointer.value.y)*.06; dust.rotation.y=-t*.012;
   moon.rotation.y=t*.06;
   ring.rotation.z=t*.16;
   crystal.rotation.x=t*.5;crystal.rotation.y=t*.7;
