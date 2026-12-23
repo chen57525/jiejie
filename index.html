@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="preload" as="image" href="img/spring.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Noto+Serif+SC:wght@200;300;400&display=swap" rel="stylesheet">
+<meta name="description" content="一片只为婕婕亮的星河 — 星河有坐标，坐标只有一个。">
+<meta property="og:title" content="JIEJIE — 星河有坐标">
+<meta property="og:description" content="星河很大，但坐标只有一个。">
+<meta property="og:image" content="https://chen57525.github.io/jiejie/img/spring.webp">
+<meta name="theme-color" content="#06070d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
 <title>JIEJIE — 星河有坐标</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -173,6 +179,28 @@ background:radial-gradient(ellipse at center,transparent 52%,rgba(2,3,7,.55) 100
 .corner.bl{bottom:96px;left:24px}.corner.br{bottom:96px;right:24px;text-align:right}
 #glow{position:fixed;z-index:60;width:340px;height:340px;border-radius:50%;pointer-events:none;
 background:radial-gradient(circle,rgba(238,195,205,.13),transparent 65%);transform:translate(-50%,-50%)}
+
+*{-webkit-tap-highlight-color:transparent}
+html{overscroll-behavior-y:none;scrollbar-width:none}
+::-webkit-scrollbar{display:none}
+.kicker{display:flex;align-items:center;gap:16px}
+.kicker::before{content:'';width:38px;height:1px;background:linear-gradient(90deg,transparent,var(--gold))}
+.btn{position:relative;overflow:hidden;transition:transform .35s cubic-bezier(.2,.8,.3,1),box-shadow .35s}
+.btn::after{content:'';position:absolute;top:0;left:-80%;width:55%;height:100%;
+background:linear-gradient(105deg,transparent,rgba(255,240,205,.35),transparent);
+transform:skewX(-18deg);transition:left .8s ease}
+.btn:hover::after,.btn:active::after{left:125%}
+.btn:active{transform:scale(.96);box-shadow:0 0 34px rgba(217,184,124,.35)}
+#wishInput:focus{border-color:rgba(217,184,124,.9);box-shadow:0 0 0 3px rgba(217,184,124,.16),0 0 34px rgba(217,184,124,.14)}
+.body-text{max-width:32em;line-height:2.15}
+.big{line-height:1.28}
+#bar{box-shadow:0 0 14px rgba(217,184,124,.75)}
+.gcard{transition:box-shadow .5s}
+.gcard:active{box-shadow:0 40px 100px rgba(217,184,124,.22)}
+.season .cap span{text-shadow:0 8px 54px rgba(0,0,0,.75),0 0 90px rgba(217,184,124,.25)}
+nav{padding-top:calc(18px + env(safe-area-inset-top))}
+.dots i{position:relative}
+img{user-select:none;-webkit-user-drag:none}
 </style>
 </head>
 <body>
@@ -256,6 +284,7 @@ background:radial-gradient(circle,rgba(238,195,205,.13),transparent 65%);transfo
   <canvas id="constellation" class="reveal"></canvas>
   <p class="body-text reveal">天文学家还没发现它。但我已经替他们命名好了——婕婕座，全年可见，只对一人亮。</p>
   <div class="moonphase reveal" id="moonphase"></div>
+  <div class="moonphase reveal" id="fullmoon"></div>
 </section>
 
 <section data-cam="7">
@@ -884,6 +913,38 @@ document.querySelectorAll('section[data-cam]').forEach((sec,i)=>{
   addEventListener('pointermove',e=>{tx2=e.clientX;ty2=e.clientY;});
   (function loop(){x+=(tx2-x)*.07;y+=(ty2-y)*.07;
     g.style.left=x+'px';g.style.top=y+'px';requestAnimationFrame(loop);})();
+})();
+
+// drag to spin the galaxy with inertia (hero)
+(function(){
+  let dragging=false,lastX=0,vel=0,extra=0;
+  const hero=document.querySelector('section[data-cam="0"]');
+  hero.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;});
+  addEventListener('pointermove',e=>{
+    if(!dragging)return;
+    const dx=e.clientX-lastX;lastX=e.clientX;
+    vel=dx*.00045;extra+=vel;
+  });
+  addEventListener('pointerup',()=>dragging=false);
+  (function spin(){
+    if(!dragging){extra+=vel;vel*=.955;}
+    if(galaxy)galaxy.rotation.z=extra;
+    requestAnimationFrame(spin);
+  })();
+})();
+// next full moon countdown + visit count
+(function(){
+  const synodic=29.53058867,known=new Date('2026-01-18T19:52:00Z');
+  const age=((Date.now()-known)/864e5)%synodic;
+  const toFull=(synodic/2-age+synodic)%synodic;
+  const el=document.getElementById('fullmoon');
+  if(el)el.textContent=toFull<1?'今夜就是满月 — 抬头看看':
+    '距离下一次满月，还有 '+Math.ceil(toFull)+' 天 — 到时一起看';
+  let visits=1;
+  try{visits=(+localStorage.getItem('jiejie-visits')||0)+1;
+    localStorage.setItem('jiejie-visits',visits);}catch(e){}
+  const f=document.querySelector('footer .f-sub');
+  if(f)f.innerHTML+='<br>这是你第 '+visits+' 次来到这片星河';
 })();
 </script>
 </body>
