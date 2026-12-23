@@ -218,6 +218,9 @@ section[data-cam]{padding-top:15vh;padding-bottom:15vh}
 #intro .word{font-family:'Cormorant Garamond',serif}
 
 .season .cap,.season .idx{opacity:1!important;transform:none!important}
+
+body{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+input{user-select:text;-webkit-user-select:text}
 </style>
 </head>
 <body>
@@ -1063,6 +1066,7 @@ addEventListener('error',()=>{
   if(document.fonts&&document.fonts.ready)
     document.fonts.ready.then(()=>ScrollTrigger.refresh());
 })();
+addEventListener('contextmenu',e=>{if(!e.target.closest('input'))e.preventDefault();});
 </script>
 </body>
 </html>
