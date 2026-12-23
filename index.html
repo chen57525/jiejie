@@ -51,7 +51,7 @@ background:linear-gradient(180deg,var(--gold),transparent);animation:drip 2s eas
 .row h3{font-size:21px;font-weight:300;letter-spacing:.28em;white-space:nowrap}
 .row p{font-size:13px;font-weight:300;line-height:1.9;letter-spacing:.1em;opacity:.72}
 .season-stack{margin:44px -28px 0;position:relative}
-.season{position:sticky;top:0;height:100svh;overflow:hidden}
+.season{position:relative;height:100svh;overflow:hidden}
 .season .scene{display:none;position:absolute;inset:-6% 0;background-size:cover;background-position:center;will-change:transform;
 -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 16%,#000 82%,transparent 100%);
 mask-image:linear-gradient(180deg,transparent 0,#000 16%,#000 82%,transparent 100%)}
@@ -216,6 +216,8 @@ background:linear-gradient(rgba(217,184,124,.8),transparent)}
 section[data-cam]{padding-top:15vh;padding-bottom:15vh}
 .big{font-size:clamp(38px,11.5vw,64px)}
 #intro .word{font-family:'Cormorant Garamond',serif}
+
+.season .cap,.season .idx{opacity:1!important;transform:none!important}
 </style>
 </head>
 <body>
@@ -352,7 +354,7 @@ section[data-cam]{padding-top:15vh;padding-bottom:15vh}
 // ---------- Three.js scene ----------
 const canvas=document.getElementById('gl');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
 const scene=new THREE.Scene();
 scene.fog=new THREE.FogExp2(0x06070d,0.028);
 const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,200);
@@ -476,7 +478,7 @@ function updateSeasons(){
   seasonUniforms.depB.value=seasonDep[next];
   seasonMixTarget=THREE.MathUtils.clamp((local-.45)/.55,0,1);
 }
-function updateCaps(){
+function updateCaps(){return;
   document.querySelectorAll('.season').forEach(sec=>{
     const r=sec.getBoundingClientRect(),vh=innerHeight;
     const center=(r.top+r.height/2)/vh;           // 0.5 = centered
@@ -495,8 +497,8 @@ function tick(){
   const t=clock.getElapsedTime();
   galaxy.rotation.y=t*.045;
   seasonUniforms.time.value=t;
-  seasonUniforms.alpha.value+=(seasonTargetAlpha-seasonUniforms.alpha.value)*.045;
-  seasonUniforms.mixv.value+=(seasonMixTarget-seasonUniforms.mixv.value)*.055;
+  seasonUniforms.alpha.value+=(seasonTargetAlpha-seasonUniforms.alpha.value)*.035;
+  seasonUniforms.mixv.value+=(seasonMixTarget-seasonUniforms.mixv.value)*.04;
   seasonPlane.rotation.y=Math.sin(t*.07)*.045+px*.10;
   seasonPlane.position.y=.4+Math.sin(t*.16)*.22;
   seasonUniforms.pointer.value.x+=(px-seasonUniforms.pointer.value.x)*.06;
@@ -1040,16 +1042,6 @@ addEventListener('error',()=>{
     halo.scale.set(pulse,pulse,1);
     halo.material.opacity=.78+Math.sin(t*1.15)*.16;
   },33);
-})();
-// scroll-driven color flow on canvas
-(function(){
-  const cvs=document.querySelector('canvas');
-  let last=scrollY,energy=0;
-  setInterval(()=>{
-    const v=Math.abs(scrollY-last);last=scrollY;
-    energy=Math.min(1,energy+v/900);energy*=.9;
-    if(cvs)cvs.style.filter=`saturate(${1+energy*.55}) brightness(${1+energy*.07})`;
-  },50);
 })();
 </script>
 </body>
