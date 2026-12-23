@@ -354,7 +354,7 @@ function updateCaps(){
     const r=sec.getBoundingClientRect(),vh=innerHeight;
     const center=(r.top+r.height/2)/vh;           // 0.5 = centered
     const d=Math.abs(center-.5);
-    const o=Math.max(0,1-d*2.6);
+    const o=Math.pow(Math.max(0,1-d*3.4),1.8);
     const cap=sec.querySelector('.cap'),idx=sec.querySelector('.idx');
     if(cap){cap.style.opacity=o;cap.style.transform=`translateY(${(center-.5)*-46}px)`;}
     if(idx)idx.style.opacity=o*.9;
