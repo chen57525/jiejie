@@ -103,6 +103,18 @@ transform:translate(-50%,-50%)}
 .trail{position:fixed;z-index:64;pointer-events:none;border-radius:50%;
 background:radial-gradient(circle,#fff,rgba(217,184,124,.7) 55%,transparent 72%)}
 .season .scene{will-change:transform}
+
+#constellation{width:100%;height:300px;margin-top:36px}
+#lightbox{position:fixed;inset:0;z-index:110;background:rgba(3,4,9,.94);display:none;
+justify-content:center;align-items:center;flex-direction:column;gap:20px}
+#lightbox.open{display:flex}
+#lightbox img{max-width:92vw;max-height:76vh;border-radius:14px;box-shadow:0 30px 90px rgba(0,0,0,.8)}
+#lightbox span{letter-spacing:.6em;text-indent:.6em;font-size:15px}
+#charge{position:fixed;z-index:66;pointer-events:none;border:1.5px solid var(--gold);border-radius:50%;
+transform:translate(-50%,-50%);display:none;box-shadow:0 0 34px rgba(217,184,124,.55) inset}
+.moonphase{margin-top:22px;font-size:14px;letter-spacing:.4em;opacity:.85}
+.days{font-size:clamp(64px,18vw,110px);font-weight:100;line-height:1;
+background:linear-gradient(180deg,#fff,#d9b87c);-webkit-background-clip:text;background-clip:text;color:transparent}
 </style>
 </head>
 <body>
@@ -178,12 +190,30 @@ background:radial-gradient(circle,#fff,rgba(217,184,124,.7) 55%,transparent 72%)
 </section>
 
 <section data-cam="6">
+  <div class="kicker reveal">06 — Constellation</div>
+  <p class="big reveal">以你之名<br><em>命名</em>一片星</p>
+  <canvas id="constellation" class="reveal"></canvas>
+  <p class="body-text reveal">天文学家还没发现它。但我已经替他们命名好了——婕婕座，全年可见，只对一人亮。</p>
+  <div class="moonphase reveal" id="moonphase"></div>
+</section>
+
+<section data-cam="7">
+  <div class="kicker reveal">07 — Day Count</div>
+  <p class="big reveal">这片星河<br>为你亮了</p>
+  <div class="days reveal" id="days">1</div>
+  <p class="sub reveal">天 · 且将一直亮下去</p>
+  <p class="body-text reveal">小秘密：长按屏幕任意处蓄力，松开——看一场超新星。</p>
+</section>
+
+<section data-cam="8">
   <div class="kicker reveal">Finale</div>
   <p class="big reveal">最后点一下<br>看<em>星星</em>怎么回答</p>
   <button class="btn reveal" id="bloom">点 亮 星 河</button>
   <div id="msg"></div>
 </section>
 
+<div id="lightbox"><img alt=""><span></span></div>
+<div id="charge"></div>
 <footer>JIEJIE — A PRIVATE UNIVERSE<br>本网站的全部星光，归婕婕所有</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -248,6 +278,8 @@ const shots=[ // per-section camera targets
  {p:[0,6.5,19], l:[0,-1,-4]},
  {p:[6,3,15],  l:[0,0,-3]},
  {p:[-5,1,12], l:[0,1,-4]},
+ {p:[3,4,17],  l:[0,0,-3]},
+ {p:[-4,-2,14],l:[0,1,-4]},
  {p:[0,.5,10.5],l:[0,1.2,-4]},
 ];
 const camPos=new THREE.Vector3(...shots[0].p),camLook=new THREE.Vector3(...shots[0].l);
@@ -428,6 +460,86 @@ setInterval(()=>{fovKick*=.88;
   const f=58+fovKick;
   if(Math.abs(camera.fov-f)>.05){camera.fov+=(f-camera.fov)*.12;camera.updateProjectionMatrix();}
 },33);
+
+// ===== constellation spelling JIEJIE =====
+(function(){
+  const cv=document.getElementById('constellation'),c=cv.getContext('2d');
+  const letters={J:[[2,0],[2,3],[1,4],[0,3]],I:[[1,0],[1,4]],E:[[2,0],[0,0],[0,2],[1.6,2],[0,2],[0,4],[2,4]]};
+  const word='JIEJIE';let pts=[],segs=[];
+  function build(){cv.width=cv.clientWidth*2;cv.height=600;pts=[];segs=[];
+    const cell=cv.width/(word.length*3.4),ox=cell*.7,oy=90,sc=cell*.78;
+    [...word].forEach((ch,li)=>{const shape=letters[ch];let prev=null;
+      shape.forEach(([x,y])=>{const px=ox+li*cell*3.1+x*sc,py=oy+y*sc*1.05;
+        pts.push([px,py]);if(prev)segs.push([prev,[px,py]]);prev=[px,py];});});
+  }
+  build();addEventListener('resize',build);
+  let prog=0;
+  ScrollTrigger.create({trigger:cv,start:'top 80%',onEnter:()=>{
+    gsap.to({v:0},{v:1,duration:2.6,ease:'power2.inOut',onUpdate:function(){prog=this.targets()[0].v;}});
+  }});
+  (function draw(t){requestAnimationFrame(draw);c.clearRect(0,0,cv.width,cv.height);
+    const n=Math.floor(segs.length*prog);
+    c.strokeStyle='rgba(217,184,124,.55)';c.lineWidth=1.6;
+    for(let i=0;i<n;i++){c.beginPath();c.moveTo(...segs[i][0]);c.lineTo(...segs[i][1]);c.stroke();}
+    pts.forEach(([x,y],i)=>{const tw=.55+.45*Math.sin(t/420+i*1.7);
+      c.beginPath();c.arc(x,y,3.4*tw+1.6,0,6.28);
+      c.fillStyle=`rgba(255,240,205,${.45+.55*tw*prog})`;
+      c.shadowColor='#d9b87c';c.shadowBlur=16*tw;c.fill();c.shadowBlur=0;});
+  })(0);
+})();
+
+// ===== real moon phase + day count =====
+(function(){
+  const synodic=29.53058867,known=new Date('2026-01-18T19:52:00Z'); // new moon ref approx
+  const age=((Date.now()-known)/864e5)%synodic;
+  const names=['新月','娥眉月','上弦月','盈凸月','满月','亏凸月','下弦月','残月'];
+  const idx=Math.floor(((age/synodic)*8+.5))%8;
+  document.getElementById('moonphase').textContent='今夜月相 · '+names[idx]+' — 不管圆缺，都替我看着你';
+  const birth=new Date('2026-12-24T00:00:00+08:00');
+  document.getElementById('days').textContent=Math.max(1,Math.floor((Date.now()-birth)/864e5)+1);
+})();
+
+// ===== season fullscreen lightbox (tap open card again) =====
+const lb=document.getElementById('lightbox');
+document.querySelectorAll('.season').forEach(el=>{
+  el.addEventListener('click',()=>{
+    if(!el.classList.contains('open'))return;
+    const img=el.querySelector('.scene').className.replace('scene ','');
+    lb.querySelector('img').src='img/'+img+'.jpg';
+    lb.querySelector('span').textContent=el.querySelector('span').textContent+' · '+el.querySelector('small').textContent;
+    lb.classList.add('open');
+  });
+});
+lb.addEventListener('click',()=>lb.classList.remove('open'));
+
+// ===== long-press supernova =====
+(function(){
+  const ring=document.getElementById('charge');let start=0,x=0,y=0,raf=0,charging=false;
+  addEventListener('pointerdown',e=>{
+    if(e.target.closest('button,.season,#intro,#lightbox'))return;
+    charging=true;start=performance.now();x=e.clientX;y=e.clientY;
+    ring.style.display='block';ring.style.left=x+'px';ring.style.top=y+'px';
+    const grow=()=>{if(!charging)return;
+      const k=Math.min(1,(performance.now()-start)/1400),size=20+k*150;
+      ring.style.width=ring.style.height=size+'px';
+      ring.style.opacity=.35+k*.65;raf=requestAnimationFrame(grow);};
+    grow();
+  });
+  const release=()=>{if(!charging)return;charging=false;cancelAnimationFrame(raf);
+    const k=Math.min(1,(performance.now()-start)/1400);
+    ring.style.display='none';
+    if(k>.25){burst(x,y,Math.floor(40+k*130));
+      gsap.fromTo(galaxy.material,{size:.075},{size:.075+k*.16,duration:.5,yoyo:true,repeat:1,ease:'power2.out'});
+      gsap.fromTo(key,{intensity:1.6},{intensity:1.6+k*4.5,duration:.5,yoyo:true,repeat:1});
+      if(audioCtx&&soundOn){const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+        o.type='sine';o.frequency.setValueAtTime(180,audioCtx.currentTime);
+        o.frequency.exponentialRampToValueAtTime(880,audioCtx.currentTime+.7);
+        g.gain.setValueAtTime(.05+k*.06,audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+1.4);
+        o.connect(g);g.connect(masterGain);o.start();o.stop(audioCtx.currentTime+1.5);}}
+  };
+  addEventListener('pointerup',release);addEventListener('pointercancel',release);
+})();
 </script>
 </body>
 </html>
