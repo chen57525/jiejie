@@ -76,12 +76,47 @@ background:linear-gradient(160deg,rgba(217,184,124,.10),rgba(255,255,255,.02));b
 .seal{display:inline-flex;align-items:center;justify-content:center;width:74px;height:74px;margin-top:26px;
 border:1.5px solid rgba(238,195,205,.8);border-radius:50%;color:var(--rose);font-size:13px;letter-spacing:.3em;text-indent:.3em;
 transform:rotate(-9deg)}
+
+#intro{position:fixed;inset:0;z-index:120;background:#04050a;display:flex;flex-direction:column;
+justify-content:center;align-items:center;gap:30px;transition:opacity 1.1s ease,visibility 1.1s}
+#intro.gone{opacity:0;visibility:hidden}
+#intro .word{display:flex;gap:.18em;font-size:clamp(44px,13vw,84px);font-weight:100;letter-spacing:.1em}
+#intro .word span{opacity:0;transform:translateY(34px) rotateX(70deg);display:inline-block;
+background:linear-gradient(180deg,#fff,#d9b87c);-webkit-background-clip:text;background-clip:text;color:transparent}
+#intro .line{width:0;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+#enter{padding:16px 46px;border-radius:999px;border:1px solid rgba(217,184,124,.65);background:transparent;
+color:var(--paper);font-size:13px;letter-spacing:.5em;text-indent:.5em;cursor:pointer;font-family:inherit;opacity:0;transition:.4s}
+#enter:active{transform:scale(.95);background:rgba(217,184,124,.16)}
+#intro small{font-size:10px;letter-spacing:.5em;opacity:.5}
+.marquee{position:relative;z-index:2;overflow:hidden;padding:26px 0;border-top:1px solid rgba(244,239,230,.12);
+border-bottom:1px solid rgba(244,239,230,.12);white-space:nowrap}
+.marquee div{display:inline-block;animation:mq 26s linear infinite;font-size:13px;letter-spacing:.55em;opacity:.6}
+@keyframes mq{to{transform:translateX(-50%)}}
+.dots{position:fixed;left:18px;top:50%;transform:translateY(-50%);z-index:50;display:flex;flex-direction:column;gap:16px}
+.dots i{width:5px;height:5px;border-radius:50%;background:rgba(244,239,230,.3);transition:.4s;cursor:pointer}
+.dots i.on{background:var(--gold);box-shadow:0 0 12px var(--gold);transform:scale(1.5)}
+#sound{position:fixed;right:20px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:55;width:46px;height:46px;
+border-radius:50%;border:1px solid rgba(217,184,124,.55);background:rgba(6,7,13,.45);backdrop-filter:blur(8px);
+color:var(--gold);font-size:16px;cursor:pointer}
+.ripple{position:fixed;z-index:65;pointer-events:none;border:1px solid rgba(217,184,124,.8);border-radius:50%;
+transform:translate(-50%,-50%)}
+.trail{position:fixed;z-index:64;pointer-events:none;border-radius:50%;
+background:radial-gradient(circle,#fff,rgba(217,184,124,.7) 55%,transparent 72%)}
+.season .scene{will-change:transform}
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas>
 <div class="vignette"></div>
 <div class="grain"></div>
+<div id="intro">
+  <div class="word"><span>J</span><span>I</span><span>E</span><span>J</span><span>I</span><span>E</span></div>
+  <div class="line"></div>
+  <button id="enter">进 入 星 河</button>
+  <small>SOUND ON · 建议开启声音</small>
+</div>
+<div class="dots" id="dots"></div>
+<button id="sound" aria-label="声音">♪</button>
 <nav><div class="logo">JIEJIE</div><div class="est">EST. FOREVER</div></nav>
 <div class="progress"><i id="bar"></i></div>
 
@@ -94,6 +129,7 @@ transform:rotate(-9deg)}
   <div class="scroll-cue">SCROLL</div>
 </section>
 
+<div class="marquee"><div>JIEJIE · 星河有坐标 · A PRIVATE UNIVERSE · 婕婕 · EST. FOREVER · JIEJIE · 星河有坐标 · A PRIVATE UNIVERSE · 婕婕 · EST. FOREVER ·&nbsp;</div></div>
 <section data-cam="1">
   <div class="kicker reveal">01 — Moon</div>
   <p class="big reveal">月亮绕地球一圈<br>要 <em>27 天</em></p>
@@ -281,6 +317,117 @@ document.getElementById('bloom').addEventListener('click',e=>{
 setInterval(()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');
 document.getElementById('clock').textContent=z(d.getHours())+':'+z(d.getMinutes())+':'+z(d.getSeconds());
 document.getElementById('dateline').textContent=d.getFullYear()+' · '+z(d.getMonth()+1)+' · '+z(d.getDate())+' — 与婕婕同在';},500);
+
+// ===== intro ceremony + ambient sound (WebAudio synth, no file) =====
+let audioCtx=null,masterGain=null,soundOn=false;
+function startAmbient(){
+  audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  masterGain=audioCtx.createGain();masterGain.gain.value=0;masterGain.connect(audioCtx.destination);
+  const notes=[130.81,196.00,261.63,329.63,392.00]; // C G C E G
+  notes.forEach((f,i)=>{
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain(),lfo=audioCtx.createOscillator(),lg=audioCtx.createGain();
+    o.type='sine';o.frequency.value=f;
+    g.gain.value=.028/(i*.6+1);
+    lfo.frequency.value=.05+i*.037;lg.gain.value=g.gain.value*.8;
+    lfo.connect(lg);lg.connect(g.gain);
+    o.connect(g);g.connect(masterGain);o.start();lfo.start();
+  });
+  // gentle sparkle arpeggio
+  const sparkle=()=>{if(!audioCtx)return;
+    const f=[523.25,659.25,783.99,1046.5][Math.floor(Math.random()*4)];
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type='triangle';o.frequency.value=f;
+    g.gain.setValueAtTime(.035,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+2.4);
+    o.connect(g);g.connect(masterGain);o.start();o.stop(audioCtx.currentTime+2.5);
+    setTimeout(sparkle,2600+Math.random()*4200);};
+  setTimeout(sparkle,1200);
+  masterGain.gain.linearRampToValueAtTime(.9,audioCtx.currentTime+2.5);
+  soundOn=true;document.getElementById('sound').textContent='♪';
+}
+document.body.style.overflow='hidden';
+gsap.to('#intro .word span',{opacity:1,y:0,rotateX:0,duration:1.15,stagger:.11,ease:'power3.out',delay:.25});
+gsap.to('#intro .line',{width:'62vw',duration:1.4,ease:'power2.inOut',delay:.7});
+gsap.to('#enter',{opacity:1,duration:.9,delay:1.35});
+document.getElementById('enter').addEventListener('click',()=>{
+  document.getElementById('intro').classList.add('gone');
+  document.body.style.overflow='';
+  try{startAmbient();}catch(e){}
+  if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)
+    DeviceOrientationEvent.requestPermission().catch(()=>{});
+  burst(innerWidth/2,innerHeight/2,46);
+});
+document.getElementById('sound').addEventListener('click',function(){
+  if(!audioCtx){try{startAmbient();}catch(e){}return;}
+  soundOn=!soundOn;
+  masterGain.gain.linearRampToValueAtTime(soundOn?.9:0,audioCtx.currentTime+.8);
+  this.textContent=soundOn?'♪':'—';this.style.opacity=soundOn?1:.5;
+});
+
+// ===== stardust trail + tap ripple/shooting star =====
+function burst(x,y,n){for(let i=0;i<n;i++){const s=document.createElement('div');s.className='spark';
+  const size=3+Math.random()*9;s.style.width=s.style.height=size+'px';
+  s.style.left=x+'px';s.style.top=y+'px';document.body.appendChild(s);
+  const ang=Math.random()*6.28,dist=60+Math.random()*260;
+  s.animate([{transform:'translate(-50%,-50%) scale(1)',opacity:1},
+    {transform:`translate(${Math.cos(ang)*dist-size/2}px,${Math.sin(ang)*dist-140}px) scale(0)`,opacity:0}],
+    {duration:1100+Math.random()*800,easing:'cubic-bezier(.2,.8,.3,1)'}).onfinish=()=>s.remove();}}
+let lastTrail=0;
+addEventListener('pointermove',e=>{
+  const now=performance.now();if(now-lastTrail<42)return;lastTrail=now;
+  const s=document.createElement('div');s.className='trail';
+  const size=5+Math.random()*8;s.style.width=s.style.height=size+'px';
+  s.style.left=e.clientX+'px';s.style.top=e.clientY+'px';document.body.appendChild(s);
+  s.animate([{transform:'translate(-50%,-50%) scale(1)',opacity:.9},
+    {transform:`translate(-50%,${-34-Math.random()*30}px) scale(0)`,opacity:0}],
+    {duration:750+Math.random()*450,easing:'ease-out'}).onfinish=()=>s.remove();
+});
+addEventListener('pointerdown',e=>{
+  if(e.target.closest('button,.season,.row,#intro'))return;
+  const r=document.createElement('div');r.className='ripple';
+  r.style.left=e.clientX+'px';r.style.top=e.clientY+'px';document.body.appendChild(r);
+  r.animate([{width:'8px',height:'8px',opacity:.95},{width:'190px',height:'190px',opacity:0}],
+    {duration:950,easing:'cubic-bezier(.2,.8,.3,1)'}).onfinish=()=>r.remove();
+  burst(e.clientX,e.clientY,16);
+  gsap.fromTo(galaxy.material,{size:.075},{size:.13,duration:.4,yoyo:true,repeat:1,ease:'power2.out'});
+});
+
+// ===== kicker text decode effect =====
+const glyphs='星河月光婕座標永恒·—ABCDEFGHIJ';
+document.querySelectorAll('.kicker').forEach(el=>{
+  const final=el.textContent;let played=false;
+  ScrollTrigger.create({trigger:el,start:'top 85%',onEnter:()=>{
+    if(played)return;played=true;let frame=0;
+    const iv=setInterval(()=>{frame++;
+      el.textContent=final.split('').map((c,i)=>i<frame/2?c:(c===' '?' ':glyphs[Math.floor(Math.random()*glyphs.length)])).join('');
+      if(frame/2>=final.length){el.textContent=final;clearInterval(iv);}
+    },42);
+  }});
+});
+
+// ===== side dots navigation =====
+const secs=[...document.querySelectorAll('section[data-cam]')];
+const dotsBox=document.getElementById('dots');
+secs.forEach((sec,i)=>{const d=document.createElement('i');
+  d.addEventListener('click',()=>sec.scrollIntoView({behavior:'smooth'}));
+  dotsBox.appendChild(d);});
+setInterval(()=>{[...dotsBox.children].forEach((d,i)=>d.classList.toggle('on',i===target));},300);
+
+// ===== season image parallax + scroll-velocity FOV =====
+addEventListener('scroll',()=>{
+  document.querySelectorAll('.season .scene').forEach(sc=>{
+    const r=sc.parentElement.getBoundingClientRect();
+    const off=(r.top+r.height/2-innerHeight/2)/innerHeight;
+    sc.style.transform=`scale(1.18) translateY(${off*-26}px)`;
+  });
+},{passive:true});
+let lastY=scrollY,fovKick=0;
+setInterval(()=>{const v=Math.abs(scrollY-lastY);lastY=scrollY;
+  fovKick=Math.min(9,v*.05);},90);
+setInterval(()=>{fovKick*=.88;
+  const f=58+fovKick;
+  if(Math.abs(camera.fov-f)>.05){camera.fov+=(f-camera.fov)*.12;camera.updateProjectionMatrix();}
+},33);
 </script>
 </body>
 </html>
